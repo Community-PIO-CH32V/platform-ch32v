@@ -15,10 +15,22 @@ env.SConscript("_bare.py")
 if "-std=gnu99" in env["CFLAGS"]:
     env["CFLAGS"].remove("-std=gnu99")
 
-# get framework directory
+# get framework directory. The package keeps its old name,
+# framework-ch32v003fun: it is the name in ch32fun's own package.json.
 FRAMEWORK_DIR = platform.get_package_dir("framework-ch32v003fun")
-MAIN_FUN_DIR = "ch32v003fun" if isdir(join(FRAMEWORK_DIR, "ch32v003fun")) else "ch32fun"
-CH32FUN_LDSCRIPT = "ch32v003fun.ld" if isdir(join(FRAMEWORK_DIR, "ch32v003fun")) else "ch32fun.ld"
+MAIN_FUN_DIR = "ch32fun"
+CH32FUN_LDSCRIPT = "ch32fun.ld"
+
+# Versions from before the rename keep everything in a ch32v003fun/ folder
+# (ch32v003fun.h, ch32v003fun.ld). They are no longer supported: say so,
+# instead of failing later on a missing header.
+if not isdir(join(FRAMEWORK_DIR, MAIN_FUN_DIR)):
+    sys.stderr.write(
+        "Error: %s has no ch32fun/ folder. It is a version of ch32fun from "
+        "before the rename from ch32v003fun, which this platform no longer "
+        "supports. Use a newer framework-ch32v003fun package and "
+        "#include \"ch32fun.h\".\n" % FRAMEWORK_DIR)
+    env.Exit(1)
 
 if chip_name.startswith("ch32v003"):
     # get rid of the wrong chip identifier in board definition file for V003 series
@@ -35,7 +47,8 @@ env.Append(
     ],
     CPPDEFINES=[
         # not yet used for anything, just identification
-        "__PIO_BUILD_CH32V003FUN__"
+        "__PIO_BUILD_CH32V003FUN__",
+        "__PIO_BUILD_CH32FUN__"
     ],
     CFLAGS=[
         "-std=gnu11"
@@ -249,8 +262,8 @@ if not board.get("build.ldscript", ""):
     # Already put in the right path for the to-be-generated file
     env.Replace(LDSCRIPT_PATH=join("$BUILD_DIR", "ldscript.ld"))
 
-# build actual ch32v003fun source file
+# build the ch32fun source files
 env.BuildSources(
-    join("$BUILD_DIR", "FrameworkCh32v003fun"),
+    join("$BUILD_DIR", "FrameworkCh32fun"),
     join(FRAMEWORK_DIR, MAIN_FUN_DIR)
 )

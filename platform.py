@@ -130,7 +130,7 @@ class Ch32vPlatform(PlatformBase):
         default_protocol = board_config.get("upload.protocol") or ""
         if variables.get("upload_protocol", default_protocol) == "isp":
             self.packages["tool-wchisp"]["optional"] = False
-        if variables.get("upload_protocol", default_protocol) == "minichlink" or  "ch32v003fun" in frameworks or len(frameworks) == 0:
+        if variables.get("upload_protocol", default_protocol) == "minichlink" or "ch32fun" in frameworks or "ch32v003fun" in frameworks or len(frameworks) == 0:
             self.packages["tool-minichlink"]["optional"] = False
             self.packages["tool-minichlink"]["version"] = Ch32vPlatform.minichlink_tool[sys_type]
         #elif variables.get("upload_protocol", default_protocol) == "wlink":

@@ -385,7 +385,7 @@ elif upload_protocol == "isp":
     )
 # make minichlink SDI printf monitor show up even when it's not the selected upload protocol
 is_minichlink = upload_protocol == "minichlink"
-if upload_protocol == "minichlink" or "ch32v003fun" in frameworks or len(frameworks) == 0:
+if upload_protocol == "minichlink" or "ch32fun" in frameworks or "ch32v003fun" in frameworks or len(frameworks) == 0:
     env.AddPlatformTarget(
         "sdi_printf_monitor", None, generate_minichlink_action([
             "-T"
