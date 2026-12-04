@@ -14,10 +14,10 @@ class WCHChipSeries:
     supported_frameworks: List[str] # assumed support for **every** chip in the series.
 
 # frameworks (nonos-sdk always assumed supported)
-ALL_ADDITIONAL_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os", "ch32v003fun"]
+ALL_ADDITIONAL_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os", "ch32fun"]
 # known chip seriess
-CH32V003 = WCHChipSeries("QingKe V2A", "rv32ecxw", "ilp32e", "CH32V003xx.svd", "ch32v00x", ["ch32v003fun"])
-CH32V00X_M007 = WCHChipSeries("QingKe V2A-M0", "rv32ec_zmmul_xw", "ilp32e", "CH32V00Xxx.svd", "ch32v00Xx", ["ch32v003fun"])
+CH32V003 = WCHChipSeries("QingKe V2A", "rv32ecxw", "ilp32e", "CH32V003xx.svd", "ch32v00x", ["ch32fun"])
+CH32V00X_M007 = WCHChipSeries("QingKe V2A-M0", "rv32ec_zmmul_xw", "ilp32e", "CH32V00Xxx.svd", "ch32v00Xx", ["ch32fun"])
 CH32V103 = WCHChipSeries("QingKe V3A", "rv32imac", "ilp32", "CH32V103xx.svd", "ch32v10x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V203 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32V203xx.svd", "ch32v20x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V205 = WCHChipSeries("QingKe V3B", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH32V205xx.svd", "ch32v205", [])
@@ -26,32 +26,32 @@ CH32V303 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V303xx.svd", 
 CH32V305 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V305xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V307 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V307xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V317 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V317xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
-# CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32v003fun / arduino support)
+# CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun / arduino support)
 CH32V4X7_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
 CH32V407 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
 CH32V467 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
 CH32X035 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32X035xx.svd", "ch32x035", ALL_ADDITIONAL_FRAMEWORKS[:])
-# CH32X315 / CH32X305 (QingKe V3F core, shared "ch32x3x5" SDK series, no ch32v003fun / arduino support)
+# CH32X315 / CH32X305 (QingKe V3F core, shared "ch32x3x5" SDK series, no ch32fun / arduino support)
 # The core has the bit manipulation (B) extension; the WCH EVT projects enable it,
 # which MounRiver turns into _zba_zbb_zbc_zbs. Like the EVT, no hardware float ABI.
 CH32X3X5_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
 CH32X315 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
 CH32X305 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
 CH32L103 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32L103xx.svd", "ch32l10x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["ch32v003fun"])
+CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["ch32fun"])
 # actually CH565, CH569
-CH56X = WCHChipSeries("CH56x Series", "rv32imac", "ilp32", "CH56Xxx.svd", "ch56x", ["ch32v003fun"])
+CH56X = WCHChipSeries("CH56x Series", "rv32imac", "ilp32", "CH56Xxx.svd", "ch56x", ["ch32fun"])
 # no actual board definition for this yet
 CH564 = WCHChipSeries("CH564", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH564.svd", "ch564", [])
 # actually CH571/CH573
-CH57X = WCHChipSeries("CH57x Series", "rv32imac", "ilp32", "CH57Xxx.svd", "ch57x", ["ch32v003fun"])
-CH570_CH572 = WCHChipSeries("CH570/CH572 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH572.svd", "ch572", ["ch32v003fun"])
+CH57X = WCHChipSeries("CH57x Series", "rv32imac", "ilp32", "CH57Xxx.svd", "ch57x", ["ch32fun"])
+CH570_CH572 = WCHChipSeries("CH570/CH572 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH572.svd", "ch572", ["ch32fun"])
 # actually CH582
-CH58X = WCHChipSeries("CH58x Series", "rv32imac", "ilp32", "CH58Xxx.svd", "ch58x", ["freertos", "rt-thread", "ch32v003fun"])
+CH58X = WCHChipSeries("CH58x Series", "rv32imac", "ilp32", "CH58Xxx.svd", "ch58x", ["freertos", "rt-thread", "ch32fun"])
 # CH581M is seperate from this mess too, ughh 
-CH585_CH584 = WCHChipSeries("CH585 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH585.svd", "ch585", ["freertos", "rt-thread", "harmony-liteos", "ch32v003fun"])
+CH585_CH584 = WCHChipSeries("CH585 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH585.svd", "ch585", ["freertos", "rt-thread", "harmony-liteos", "ch32fun"])
 # actually CH591/CH592
-CH59X = WCHChipSeries("CH59x Series", "rv32imac", "ilp32", "CH59Xxx.svd", "ch59x", ["freertos", "rt-thread", "ch32v003fun"])
+CH59X = WCHChipSeries("CH59x Series", "rv32imac", "ilp32", "CH59Xxx.svd", "ch59x", ["freertos", "rt-thread", "ch32fun"])
 CH641 = WCHChipSeries("CH641 Series", "rv32ec_zmmul_xw", "ilp32e", "CH641.svd", "ch641", [])
 CH643 = WCHChipSeries("CH643 Series", "rv32imacxw", "ilp32", "CH643.svd", "ch643", [])
 
@@ -479,6 +479,11 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
     for frameworks in info.chip_type.supported_frameworks:
         if frameworks not in base_json["frameworks"]:
             base_json["frameworks"].append(frameworks)
+    # ch32fun was called ch32v003fun before. Projects still saying
+    # "framework = ch32v003fun" build the same way, and PlatformIO only accepts
+    # a framework the board lists, so list the old name too.
+    if "ch32fun" in base_json["frameworks"]:
+        base_json["frameworks"].append("ch32v003fun")
     # special case some framework support and overrides
     if chip_l.startswith("ch32v003"):
         base_json["frameworks"].append("arduino")

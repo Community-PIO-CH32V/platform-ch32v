@@ -32,6 +32,7 @@
   },
   "frameworks": [
     "noneos-sdk",
+    "ch32fun",
     "ch32v003fun",
     "arduino"
   ],

@@ -24,6 +24,7 @@
   },
   "frameworks": [
     "noneos-sdk",
+    "ch32fun",
     "ch32v003fun"
   ],
   "name": "Generic CH32V005F6P6",

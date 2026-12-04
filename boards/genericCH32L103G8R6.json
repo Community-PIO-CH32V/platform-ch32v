@@ -29,6 +29,7 @@
     "harmony-liteos",
     "rt-thread",
     "tencent-os",
+    "ch32fun",
     "ch32v003fun"
   ],
   "name": "Generic CH32L103G8R6",

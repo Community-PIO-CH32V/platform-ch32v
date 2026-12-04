@@ -27,6 +27,7 @@
     "freertos",
     "rt-thread",
     "harmony-liteos",
+    "ch32fun",
     "ch32v003fun"
   ],
   "name": "Generic CH585M",

@@ -25,6 +25,7 @@
   },
   "frameworks": [
     "noneos-sdk",
+    "ch32fun",
     "ch32v003fun"
   ],
   "name": "Generic CH32H415REU6 (V5F Slave)",
