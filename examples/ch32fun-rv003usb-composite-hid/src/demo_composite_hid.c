@@ -6,16 +6,10 @@
 int main()
 {
 	SystemInit();
-	// funGpioInitC();
-	// funPinMode(PC5, GPIO_CFGLR_OUT_10Mhz_PP);
 	Delay_Ms(1); // Ensures USB re-enumeration after bootloader or reset; Spec demand >2.5µs ( TDDIS )
 	usb_setup();
 	while(1)
 	{
-		// funDigitalWrite(PC5, 1);
-		// Delay_Ms(1000);
-		// funDigitalWrite(PC5, 0);
-		// Delay_Ms(1000);
 #if RV003USB_EVENT_DEBUGGING
 		uint32_t * ue = GetUEvent();
 		if( ue )
