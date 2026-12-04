@@ -36,20 +36,29 @@ class Ch32vPlatform(PlatformBase):
         "darwin_x86_64": "https://github.com/Community-PIO-CH32V/toolchain-riscv-mac.git",
         "darwin_arm64": "https://github.com/Community-PIO-CH32V/toolchain-riscv-mac.git"
     }
+    # Each URL is a GitHub archive of one commit on that OS's branch of
+    # tool-minichlink (the branch name is in the comment after it). Like the
+    # wlink tags below, a new commit id is a new string, so an existing
+    # installation fetches the new tool; and an archive is a single download,
+    # where a "repo.git#<commit>" URL would make PlatformIO clone the whole
+    # repository history.
+    #
+    # Updating: push the new binaries to the OS branches and replace the
+    # commit ids below with the new heads of those branches.
     minichlink_tool = {
         # Windows
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink.git#windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink.git#windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/8f0bcfd31feef225e11144c1a14f8246dce646dd.zip", # windows
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/8f0bcfd31feef225e11144c1a14f8246dce646dd.zip", # windows
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink.git#linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/736c2bd17a731da3b45467d036a20e468a144051.zip", # linux
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink.git#mac",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink.git#mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/e937c36c7073511d9b2db8051ba39891003b25e1.zip", # mac
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a5dbc73c77c2edf6ac77a22b5d8de7b49a8fad18.zip" # mac_arm64
     }
     # PINNED TO A TAG, NOT A BRANCH -- and the version in the tag name is the
     # reason. PlatformIO installs a VCS package once and keys it by this exact
