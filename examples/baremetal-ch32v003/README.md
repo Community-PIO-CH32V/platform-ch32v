@@ -1,7 +1,7 @@
 Info
 ====
 
-This example contains code from https://github.com/cnlohr/ch32v003fun project, only slightly altered.
+This example contains code from https://github.com/cnlohr/ch32fun project, only slightly altered.
 
 Originally writen by **Charles Lohr (CNLohr)**. See accompanying `LICSENSE` files for more information.
 

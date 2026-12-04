@@ -8,7 +8,7 @@ How to build PlatformIO based project
 
 ```shell
 # Change directory to example
-$ cd platform-ch32v/examples/blinky-ch32v003fun
+$ cd platform-ch32v/examples/blinky-ch32fun-ch5xx
 
 # Build project
 $ pio run
