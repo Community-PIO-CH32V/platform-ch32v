@@ -11,15 +11,14 @@ data_limit = 0 if mcu.startswith("ch32v0") else 8
 
 machine_arch = str(board.get("build.march"))
 
-# the MAC x64 toolchain only has GCC8, not GCC12. Thus, we need to strip some
-# unsupported extensions. "xw" end "rv32ec" "rv32imc" are supported, the reset not.
+# The Intel Mac toolchain only has GCC 8, which doesn't know some of the
+# extensions. "xw", "rv32ec" and "rv32imc" are supported, the rest not.
 remap_arch = {
     "rv32ec_zmmul_xw": "rv32ecxw",
     "rv32imc_zba_zbb_zbc_zbs_xw": "rv32imcxw",
     "rv32imac_zba_zbb_zbc_zbs_xw": "rv32imacxw"
 }
-is_gcc_12 = platform.get_package_version("toolchain-riscv").split(".")[1].startswith("12")
-if not is_gcc_12 and machine_arch in remap_arch:
+if env["GCC_MAJOR"] < 12 and machine_arch in remap_arch:
     machine_arch = remap_arch[machine_arch]
 
 if mcu.startswith("ch5") or mcu.startswith("ch32h41"):

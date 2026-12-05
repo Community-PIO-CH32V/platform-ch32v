@@ -36,6 +36,19 @@ class Ch32vPlatform(PlatformBase):
         "darwin_x86_64": "https://github.com/Community-PIO-CH32V/toolchain-riscv-mac.git",
         "darwin_arm64": "https://github.com/Community-PIO-CH32V/toolchain-riscv-mac.git"
     }
+    # Branch of the toolchain repositories for each GCC version (WCH's GCC 8 is
+    # the default branch)
+    gcc_branches = {"8": "", "12": "#gcc12", "15": "#gcc15"}
+    # GCC version used when platformio.ini sets no board_build.gcc_version.
+    # GCC 15 comes from MounRiver Studio, which has no build for Intel Macs
+    # (and GCC 12 had none either).
+    default_gcc_version = {
+        "windows_amd64": "15",
+        "windows_x86": "15",
+        "linux_x86_64": "15",
+        "darwin_x86_64": "8",
+        "darwin_arm64": "15",
+    }
     # Each URL is a GitHub archive of one commit on that OS's branch of
     # tool-minichlink (the branch name is in the comment after it). Like the
     # wlink tags below, a new commit id is a new string, so an existing
@@ -129,13 +142,18 @@ class Ch32vPlatform(PlatformBase):
         # until toolchain is not yet approved in PIO registry: redirect packages at will here
         # (temporary)
         frameworks = variables.get("pioframework", [])
-        gcc_branch = "#gcc12"
-        # TODO make this user selectible
-        # some users may have build errors with GCC12.
-        FORCE_DOWNGRADE_TO_GCC8 = False
-        # Temporary fix for "No GCC12 toolchain for MacOS x86_64". Email pending.
-        if FORCE_DOWNGRADE_TO_GCC8 or sys_type == "darwin_x86_64":
-            gcc_branch = ""
+        # The GCC version is the branch of the toolchain repository; GCC 8 is
+        # the default branch. "board_build.gcc_version = 12" in platformio.ini
+        # selects another version, e.g. if a project does not build with GCC 15.
+        gcc_version = str(variables.get(
+            "board_build.gcc_version",
+            Ch32vPlatform.default_gcc_version.get(sys_type, "8")))
+        if gcc_version not in Ch32vPlatform.gcc_branches:
+            sys.stderr.write(
+                "Error: board_build.gcc_version = %s is not one of %s\n"
+                % (gcc_version, ", ".join(Ch32vPlatform.gcc_branches)))
+            sys.exit(1)
+        gcc_branch = Ch32vPlatform.gcc_branches[gcc_version]
         self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
         # WCH's OpenOCD, one commit of its OS branch (other systems keep the
         # registry version from platform.json)
