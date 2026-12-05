@@ -139,6 +139,17 @@ class ChipInfo:
     def get_svd_file(self) -> str:
         return self.chip_type.svd_file
 
+# Board ids we had under wrong part numbers -> WCH's real part (WCH's
+# product tables and datasheet part lists). Only kept for compatibility.
+OUTDATED_BOARDS: Dict[str, str] = {
+    "CH32V203F6T6": "CH32V203F6P6",
+    "CH32V006F4P6": "CH32V006F4U6",
+    "CH32V006F8P6": "CH32V006F8P7",
+    "CH32V006F8U6": "CH32V006F8U7",
+    "CH32V006K8U6": "CH32V006K8U7",
+    "CH32M007E8U6": "CH32M007E8U7",
+}
+
 # Memory beyond flash and RAM at their usual addresses, per SDK series. Each
 # real memory gets its own keys in the board's "upload" section, next to
 # offset_address / maximum_size (flash) and maximum_ram_size (RAM); the
@@ -658,6 +669,12 @@ def main():
         else:
            create_board_json(info, name, output_path)
         #return
+    # board ids under part numbers that WCH does not have, kept so existing
+    # projects still build: the same board as the real part, named as outdated
+    chips = {c.name: c for c in chip_db}
+    for old, new in OUTDATED_BOARDS.items():
+        create_board_json(chips[new], f"Generic {old} (outdated name, use generic{new})",
+                          base_path / f"generic{old}.json")
     # all known boards now
     for known_board in known_boards:
         output_path = base_path / f"{known_board.file_name}.json"
