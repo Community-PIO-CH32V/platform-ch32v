@@ -292,5 +292,10 @@ if chip_series.startswith("ch57") or chip_series.startswith("ch58") or chip_seri
         libs += ["ISP585"]
     else:
         libs += ["ISP592"]
+    # WCH replaced some ISP libraries with source (CH570/572 from EVT v1.5:
+    # CH57x_flash.c); only link those the SDK package still has.
+    isp_dir = join(FRAMEWORK_DIR, "Peripheral", chip_series, "src")
+    libs = [l for l in libs if not isinstance(l, str) or not l.startswith("ISP")
+            or isfile(join(isp_dir, "lib%s.a" % l))]
 
 env.Append(LIBS=libs)
