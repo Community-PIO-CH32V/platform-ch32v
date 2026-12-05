@@ -33,7 +33,7 @@
   "name": "Generic CH585C",
   "upload": {
     "maximum_ram_size": 131072,
-    "maximum_size": 491520,
+    "maximum_size": 458752,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

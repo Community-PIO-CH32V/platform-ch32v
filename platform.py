@@ -60,6 +60,26 @@ class Ch32vPlatform(PlatformBase):
         "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/e937c36c7073511d9b2db8051ba39891003b25e1.zip", # mac
         "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a5dbc73c77c2edf6ac77a22b5d8de7b49a8fad18.zip" # mac_arm64
     }
+    # WCH's OpenOCD from MounRiver Studio, as GitHub archives of one commit on
+    # each OS branch of tool-openocd-riscv-wch (branch name in the comment).
+    # Same reasons as minichlink above: a new commit is a new URL, so
+    # installations update, and an archive is one download.
+    #
+    # Updating: push the new files to the OS branch (Linux and macOS need
+    # their libraries next to the binary, see the branch history) and
+    # replace the commit id here.
+    openocd_tool = {
+        # Windows: v2.13 from MounRiver Studio 3.1.0 (2026-11-10)
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-openocd-riscv-wch/archive/8276eeeacfeed59f5a91b746e7e58a0b32faa726.zip", # main
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-openocd-riscv-wch/archive/8276eeeacfeed59f5a91b746e7e58a0b32faa726.zip", # main
+        # Linux: v2.10 from MounRiver Studio 3.0.0 (2026-10-21)
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-openocd-riscv-wch/archive/6f4426ee3965ee5abda631ff41f9d2a7d1e522b5.zip", # linux
+        # Mac Intel: 2.11 (2026-02-28), no newer x86_64 build from WCH
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-openocd-riscv-wch/archive/20772531ff69854157a801b0e43b102dda00b226.zip", # darwin_x64
+        # Mac Apple Silicon: v2.12 from MounRiver Studio 3.0.0 (2026-10-21),
+        # libraries and signature fixed by the fix/dylib workflow
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-openocd-riscv-wch/archive/a2a69718ae382320cdcdfdf1511ac89172708888.zip", # darwin_arm
+    }
     # PINNED TO A TAG, NOT A BRANCH -- and the version in the tag name is the
     # reason. PlatformIO installs a VCS package once and keys it by this exact
     # string, so a branch name never changes and an existing installation
@@ -117,6 +137,10 @@ class Ch32vPlatform(PlatformBase):
         if FORCE_DOWNGRADE_TO_GCC8 or sys_type == "darwin_x86_64":
             gcc_branch = ""
         self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
+        # WCH's OpenOCD, one commit of its OS branch (other systems keep the
+        # registry version from platform.json)
+        if sys_type in Ch32vPlatform.openocd_tool:
+            self.packages["tool-openocd-riscv-wch"]["version"] = Ch32vPlatform.openocd_tool[sys_type]
         if not variables.get("board"):
             return super().configure_default_packages(variables, targets)
         # The FreeRTOS, Harmony LiteOS and RT-Thread package needs the 

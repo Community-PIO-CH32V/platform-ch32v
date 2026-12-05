@@ -32,7 +32,7 @@
   "name": "Generic CH592F",
   "upload": {
     "maximum_ram_size": 26624,
-    "maximum_size": 516096,
+    "maximum_size": 458752,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

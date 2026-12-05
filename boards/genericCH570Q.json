@@ -30,7 +30,7 @@
   "name": "Generic CH570Q",
   "upload": {
     "maximum_ram_size": 12288,
-    "maximum_size": 253952,
+    "maximum_size": 245760,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

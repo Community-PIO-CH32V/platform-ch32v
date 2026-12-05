@@ -131,43 +131,60 @@ class ChipInfo:
     def get_svd_file(self) -> str:
         return self.chip_type.svd_file
 
-chip_db: List[ChipInfo] = [
-    # CH56x (configurable SRAM size, data flash)
-    ChipInfo("CH569W", 448+32, 16+32, 120, "QFN68", CH56X),
-    ChipInfo("CH565W", 448+32, 16+32, 120, "QFN68", CH56X),
-    ChipInfo("CH565M", 448+32, 16+32, 120, "QFN40", CH56X),
-    # CH57x
-    ChipInfo("CH573X", 448+32, 16+2, 20, "QFN32", CH57X),
-    ChipInfo("CH573F", 448+32, 16+2, 20, "QFN28", CH57X),
-    ChipInfo("CH573Q", 192+32, 16+2, 20, "LQFP32", CH57X),
-    ChipInfo("CH571F", 192+32, 16+2, 20, "QFN28", CH57X),
-    ChipInfo("CH571D", 192+32, 16+2, 20, "QFN20", CH57X),
-    ChipInfo("CH571K", 192+32, 16+2, 20, "ESSOP10", CH57X),
-    ChipInfo("CH572D", 240+8, 12, 100, "QFN20", CH570_CH572),
-    ChipInfo("CH572Q", 240+8, 12, 100, "DFN10X3", CH570_CH572),
-    ChipInfo("CH572R", 240+8, 12, 100, "TSSOP16", CH570_CH572),
-    ChipInfo("CH570D", 240+8, 12, 100, "QFN20", CH570_CH572),
-    ChipInfo("CH570Q", 240+8, 12, 100, "DFN10X3", CH570_CH572),
-    ChipInfo("CH570E", 240+8, 12, 100, "SOP8", CH570_CH572),
-    # CH58x (has +32K data flash)
-    ChipInfo("CH583M", 448+32, 32, 20, "QFN48", CH58X),
-    ChipInfo("CH582M", 448+32, 32, 20, "QFN48", CH58X),
-    ChipInfo("CH582F", 448+32, 32, 20, "QFN28", CH58X),
-    ChipInfo("CH581F", 192+32, 32, 20, "QFN28", CH58X),
-    # CH585 and CH584 (32K data flash, 24K bootloader, 448k codeflash)
-    ChipInfo("CH585M", 448+32, 128, 78, "QFN48", CH585_CH584),
-    ChipInfo("CH585F", 448+32, 128, 78, "QFN32", CH585_CH584),
-    ChipInfo("CH585C", 448+32, 128, 78, "QFN26C3", CH585_CH584),
-    ChipInfo("CH585D", 448+32, 128, 78, "QFN20", CH585_CH584),
-    ChipInfo("CH584M", 448+32, 128, 78, "QFN48", CH585_CH584),
-    ChipInfo("CH584F", 448+32, 128, 78, "QFN32", CH585_CH584),
+# Memory beyond flash and RAM at their usual addresses, per SDK series. Each
+# real memory gets its own keys in the board's "upload" section, next to
+# offset_address / maximum_size (flash) and maximum_ram_size (RAM); the
+# linker script template uses them (CH32H41x has its own linker scripts).
+MEMORY_EXTRA: Dict[str, Dict[str, Any]] = {
+    # CH56x: RAMX, the second RAM block that DMA buffers (.dmadata) go into
+    "ch56x": {"ramx_offset_address": "0x20020000", "maximum_ramx_size": 32 * 1024},
+    # CH57x: the 18K RAM block starts at 0x20003800
+    "ch57x": {"ram_offset_address": "0x20003800"},
+    # CH32V4x7: the first 1K of RAM is reserved for the vector stack push
+    "ch32v4x7": {"ram_reserved_size": 1024},
+}
 
-    # CH59x (has +32K data flash, +24K bootloader)
-    ChipInfo("CH592X", 448+24+32, 24+2, 60, "QFN32", CH59X),
-    ChipInfo("CH592F", 448+24+32, 24+2, 60, "QFN28", CH59X),
-    ChipInfo("CH591F", 192+24+32, 24+2, 60, "QFN28", CH59X),
-    ChipInfo("CH591D", 192+24+32, 24+2, 60, "QFN20", CH59X),
-    ChipInfo("CH591R", 192+24+32, 24+2, 60, "TSSOP16", CH59X),
+chip_db: List[ChipInfo] = [
+    # Flash sizes below are CodeFlash only: the CH5xx DataFlash (and the CH59x
+    # bootloader) follow it in flash but cannot hold the program.
+    # CH56x: 448K CodeFlash + 32K DataFlash; 16K RAMS + 32K RAMX (RAMX in MEMORY_EXTRA)
+    ChipInfo("CH569W", 448, 16, 120, "QFN68", CH56X),
+    ChipInfo("CH565W", 448, 16, 120, "QFN68", CH56X),
+    ChipInfo("CH565M", 448, 16, 120, "QFN40", CH56X),
+    # CH57x (+32K DataFlash; RAM starts at 0x20003800, see MEMORY_EXTRA)
+    ChipInfo("CH573X", 448, 16+2, 20, "QFN32", CH57X),
+    ChipInfo("CH573F", 448, 16+2, 20, "QFN28", CH57X),
+    ChipInfo("CH573Q", 192, 16+2, 20, "LQFP32", CH57X),
+    ChipInfo("CH571F", 192, 16+2, 20, "QFN28", CH57X),
+    ChipInfo("CH571D", 192, 16+2, 20, "QFN20", CH57X),
+    ChipInfo("CH571K", 192, 16+2, 20, "ESSOP10", CH57X),
+    # CH570/CH572 (+8K DataFlash)
+    ChipInfo("CH572D", 240, 12, 100, "QFN20", CH570_CH572),
+    ChipInfo("CH572Q", 240, 12, 100, "DFN10X3", CH570_CH572),
+    ChipInfo("CH572R", 240, 12, 100, "TSSOP16", CH570_CH572),
+    ChipInfo("CH570D", 240, 12, 100, "QFN20", CH570_CH572),
+    ChipInfo("CH570Q", 240, 12, 100, "DFN10X3", CH570_CH572),
+    ChipInfo("CH570E", 240, 12, 100, "SOP8", CH570_CH572),
+    # CH58x (+32K DataFlash)
+    ChipInfo("CH583M", 448, 32, 20, "QFN48", CH58X),
+    ChipInfo("CH582M", 448, 32, 20, "QFN48", CH58X),
+    ChipInfo("CH582F", 448, 32, 20, "QFN28", CH58X),
+    ChipInfo("CH581F", 192, 32, 20, "QFN28", CH58X),
+    # CH585 and CH584 (448K CodeFlash, 32K DataFlash, 24K bootloader).
+    # CH584 has 96K RAM, the CH585 128K (WCH's CH585 README).
+    ChipInfo("CH585M", 448, 128, 78, "QFN48", CH585_CH584),
+    ChipInfo("CH585F", 448, 128, 78, "QFN32", CH585_CH584),
+    ChipInfo("CH585C", 448, 128, 78, "QFN26C3", CH585_CH584),
+    ChipInfo("CH585D", 448, 128, 78, "QFN20", CH585_CH584),
+    ChipInfo("CH584M", 448, 96, 78, "QFN48", CH585_CH584),
+    ChipInfo("CH584F", 448, 96, 78, "QFN32", CH585_CH584),
+
+    # CH59x (+32K DataFlash, +24K bootloader)
+    ChipInfo("CH592X", 448, 24+2, 60, "QFN32", CH59X),
+    ChipInfo("CH592F", 448, 24+2, 60, "QFN28", CH59X),
+    ChipInfo("CH591F", 192, 24+2, 60, "QFN28", CH59X),
+    ChipInfo("CH591D", 192, 24+2, 60, "QFN20", CH59X),
+    ChipInfo("CH591R", 192, 24+2, 60, "TSSOP16", CH59X),
     # CH641
     ChipInfo("CH641F", 16, 2, 48, "QFN28", CH641),
     ChipInfo("CH641D", 16, 2, 48, "QFN20", CH641),
@@ -330,6 +347,14 @@ known_boards: List[KnownBoard] = [
                    }),
     KnownBoard("UIAPduino_Pro_Micro_CH32V003_v1dot4", "UIAPduino Pro Micro CH32V003 v1.4", get_chip("CH32V003F4P6"),
             "https://www.uiap.jp/uiapduino/pro-micro/ch32v003/v1dot4", "UIAP, Umeta & Ikki Automotive Parts", {
+                    # Ships with an rv003usb-style USB HID bootloader (1209:B803),
+                    # which minichlink reaches with -c 0x1209b803. It only stays
+                    # in the bootloader when reset is held while plugging in
+                    # (release it afterwards); a plain power-up runs the
+                    # firmware. A WCH-LinkE still works with upload_protocol = wch-link.
+                    "upload.protocol": "minichlink",
+                    "upload.minichlink_flags": ["-c", "0x1209b803"],
+                    "build.hwids": [["0x1209", "0xB803"], ["0x1A86", "0x8010"]],
                     "build.arduino": {
                         "openwch": {
                             "variant": "CH32V00x/CH32V003F4",
@@ -513,6 +538,7 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         base_json["frameworks"].append("zephyr")
         base_json["build"]["zephyr"] = {"variant": "usb_pdmon"}
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
+    base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))
 
     # add some classification macros
     extra_flags = [

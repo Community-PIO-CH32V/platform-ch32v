@@ -30,14 +30,15 @@
   "name": "Generic CH573F",
   "upload": {
     "maximum_ram_size": 18432,
-    "maximum_size": 491520,
+    "maximum_size": 458752,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",
       "minichlink",
       "isp",
       "wlink"
-    ]
+    ],
+    "ram_offset_address": "0x20003800"
   },
   "url": "http://www.wch-ic.com/products/CH57X.html",
   "vendor": "W.CH"

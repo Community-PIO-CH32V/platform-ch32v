@@ -1,5 +1,6 @@
 from os.path import isdir, isfile, join, dirname, realpath, isabs
 from string import Template
+from bottle import SimpleTemplate  # PlatformIO depends on bottle
 from SCons.Script import DefaultEnvironment
 
 env = DefaultEnvironment()
@@ -28,42 +29,107 @@ def get_flag_value(flag_name:str, default_val:bool):
 class CustomTemplate(Template):
 	delimiter = "#"
 
+# Section layout of the linker script per SDK series: the switches of the
+# SDK's platformio/ldscripts/Link.tpl (explained there). Each reproduces WCH's
+# own linker script for that family. Every other series uses LD_LAYOUTS["ch32"].
+LD_FLAGS = ("stack_sized", "heap_end", "freertos_irq_stack", "vector_section", "highcode_init",
+            "highcode_init_lma", "highcode", "vector_in_highcode", "vector_in_highcode_1k",
+            "wch_user_vectors", "highcode_lp", "text_handle_reset", "text_sdata2", "text_glue",
+            "rt_symtab", "dalign", "dalign_highcode", "dmadata")
+_CH32_LAYOUT = dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, vector_section=True,
+                    highcode_init=True, highcode=True, highcode_lp=True, rt_symtab=True, dalign=True)
+LD_LAYOUTS = {
+    "ch32": _CH32_LAYOUT,
+    # WCH's layout, plus the RTOS symbols (FreeRTOS's IRQ stack, RT-Thread's
+    # tables) that the RTOS ports for this chip need. Empty without an RTOS.
+    "ch32v4x7": dict(stack_sized=True, heap_end=True, dalign=True,
+                     freertos_irq_stack=True, rt_symtab=True),
+    "ch56x": dict(stack_sized=True, vector_section=True, text_glue=True, dalign=True, dmadata=True),
+    "ch57x": dict(highcode=True, vector_in_highcode=True, text_handle_reset=True, text_sdata2=True,
+                  dalign_highcode=True),
+    "ch58x": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode=True,
+                  vector_in_highcode=True, wch_user_vectors=True, text_handle_reset=True,
+                  text_sdata2=True, rt_symtab=True, dalign_highcode=True),
+    "ch59x": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode=True,
+                  vector_in_highcode=True, text_handle_reset=True, text_sdata2=True,
+                  dalign_highcode=True),
+    "ch572": dict(highcode_init_lma=True, highcode=True, vector_in_highcode_1k=True,
+                  text_handle_reset=True, text_sdata2=True),
+    "ch585": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode_init=True,
+                  highcode=True, highcode_lp=True, text_handle_reset=True, text_sdata2=True),
+}
+# WCH's default stack size where it is not 2K (smaller RAM gets less, see below)
+LD_DEFAULT_STACK = {"ch58x": 512, "ch59x": 512, "ch585": 512}
+
+
+def render_linker_template(text: str, flags: dict, regions: list, stack_size: int) -> str:
+    """Render the SDK's Link.tpl. flags: the layout's switches (the others are
+    off). regions: (name, attributes, origin, length) per MEMORY line."""
+    def size(n):
+        return "%dK" % (n // 1024) if n % 1024 == 0 else str(n)
+    unknown = set(flags) - set(LD_FLAGS)
+    if unknown:
+        raise ValueError("Link.tpl: unknown switches %s" % sorted(unknown))
+    switches = dict.fromkeys(LD_FLAGS, False)
+    switches.update(flags)
+    return SimpleTemplate(text, noescape=True).render(
+        regions=[(name, attrs, hex(origin), size(length)) for name, attrs, origin, length in regions],
+        stack_size=stack_size, **switches)
+
+
 def get_linker_script(mcu: str, core: str) -> str:
     default_ldscript = join(env.subst("$BUILD_DIR"), "Link.ld")
 
-    # for now, when building for ch56x, ch57x, ch58x, use the original linker scripts..
-    if mcu.lower().startswith("ch5"):
-        if mcu.lower().startswith("ch585") or mcu.lower().startswith("ch584"):
-            return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_CH585") + ".ld"
-        if mcu.lower().startswith("ch572"):
-            return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_CH572") + ".ld"
-        return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_" + board.get("build.series", "")[0:-1].upper() + "x") + ".ld"
-    # again special stuff for H41x series, they share some FLASH and RAM and have seperate linker scripts
-    # e.g., Link_CH32H417_v3f.ld or Link_CH32H417_v5f.ld
+    # The H41x (both cores share flash and SRAM, plus ITCM/DTCM) keeps WCH's
+    # two linker scripts, Link_CH32H417_v3f.ld and Link_CH32H417_v5f.ld.
     if mcu.lower().startswith("ch32h41"):
         return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_CH32H417_" + core.lower()) + ".ld"
-    ram = board.get("upload.maximum_ram_size", 0)
-    flash = board.get("upload.maximum_size", 0)
-    flash_start = int(board.get("upload.offset_address", "0x00000000"), 0)
-    # linker scripts use 256 bytes or 512 of stack only for v00x series, otherwise
-    # always 2K.
+
+    def addr(key, default):
+        return int(str(board.get("upload." + key, default)), 0)
+
+    ram = int(board.get("upload.maximum_ram_size", 0))
+    flash = int(board.get("upload.maximum_size", 0))
+    flash_start = addr("offset_address", "0x00000000")
+    ram_start = addr("ram_offset_address", "0x20000000")
+    # e.g. the CH32V4x7 needs its first 1K of RAM for the vector stack push
+    ram_reserved = int(board.get("upload.ram_reserved_size", 0))
+    regions = [("FLASH", "rx", flash_start, flash),
+               ("RAM", "xrw", ram_start + ram_reserved, ram - ram_reserved)]
+    if board.get("upload.maximum_ramx_size", ""):
+        regions.append(("RAMX", "xrw", addr("ramx_offset_address", "0"),
+                        int(board.get("upload.maximum_ramx_size"))))
+
+    layout_name = chip_series if chip_series in LD_LAYOUTS else "ch32"
+    # 2K of stack, less on chips with very little RAM, unless WCH uses less
     stack_size = 2048
     if ram <= 2048: # ch32v003
         stack_size = 256
     elif ram <= 8192: # some ch32v00x
         stack_size = 512
+    stack_size = LD_DEFAULT_STACK.get(layout_name, stack_size)
     # custom stack size wanted?
     if board.get("build.stack_size", "") != "":
         stack_size = int(board.get("build.stack_size"))
-    template_file = join(FRAMEWORK_DIR, "platformio",
-                         "ldscripts", "Link.tpl")
-    content = ""
+
+    template_file = join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link.tpl")
     with open(template_file) as fp:
-        data = CustomTemplate(fp.read())
-        content = data.substitute(
-            stack=hex(0x20000000 + ram), # 0x20000000 - start address for RAM
-            ram=str(int(ram/1024)) + "K",
-            flash=str(int(flash/1024)) + "K",
+        text = fp.read()
+    if "{{stack_size}}" in text:
+        content = render_linker_template(text, LD_LAYOUTS[layout_name], regions, stack_size)
+    else:
+        # An SDK package from before the universal template: CH32 only there,
+        # the other series still have their own scripts in it.
+        if mcu.lower().startswith("ch5"):
+            if mcu.lower().startswith(("ch585", "ch584")):
+                return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_CH585.ld")
+            if mcu.lower().startswith("ch572"):
+                return join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link_CH572.ld")
+            return join(FRAMEWORK_DIR, "platformio", "ldscripts",
+                        "Link_" + board.get("build.series", "")[0:-1].upper() + "x.ld")
+        content = CustomTemplate(text).substitute(
+            ram=str(int(ram / 1024)) + "K",
+            flash=str(int(flash / 1024)) + "K",
             flash_start=hex(flash_start),
             stack_size=stack_size
         )
@@ -213,5 +279,10 @@ if chip_series.startswith("ch57") or chip_series.startswith("ch58") or chip_seri
         libs += ["ISP585"]
     else:
         libs += ["ISP592"]
+    # WCH replaced some ISP libraries with source (CH570/572 from EVT v1.5:
+    # CH57x_flash.c); only link those the SDK package still has.
+    isp_dir = join(FRAMEWORK_DIR, "Peripheral", chip_series, "src")
+    libs = [l for l in libs if not isinstance(l, str) or not l.startswith("ISP")
+            or isfile(join(isp_dir, "lib%s.a" % l))]
 
 env.Append(LIBS=libs)
