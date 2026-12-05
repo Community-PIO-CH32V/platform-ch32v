@@ -347,6 +347,12 @@ known_boards: List[KnownBoard] = [
                    }),
     KnownBoard("UIAPduino_Pro_Micro_CH32V003_v1dot4", "UIAPduino Pro Micro CH32V003 v1.4", get_chip("CH32V003F4P6"),
             "https://www.uiap.jp/uiapduino/pro-micro/ch32v003/v1dot4", "UIAP, Umeta & Ikki Automotive Parts", {
+                    # Ships with an rv003usb-style USB HID bootloader (1209:B803),
+                    # which minichlink reaches with -c 0x1209b803. A WCH-LinkE
+                    # still works with upload_protocol = wch-link.
+                    "upload.protocol": "minichlink",
+                    "upload.minichlink_flags": ["-c", "0x1209b803"],
+                    "build.hwids": [["0x1209", "0xB803"], ["0x1A86", "0x8010"]],
                     "build.arduino": {
                         "openwch": {
                             "variant": "CH32V00x/CH32V003F4",

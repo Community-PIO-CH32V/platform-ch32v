@@ -183,7 +183,11 @@ elif upload_protocol == "minichlink":
     flash_start = board_config.get("upload.offset_address", "flash")
     env.Replace(
         UPLOADER="minichlink",
-        UPLOADERFLAGS="", # write binary
+        # The board's minichlink_flags, then the project's upload_flags, go
+        # before -w: e.g. "-c 0x1209b803" reaches the USB HID bootloader of the
+        # UIAPduino Pro Micro CH32V003. Also used by the other minichlink
+        # targets (erase, SDI printf, ...).
+        UPLOADERFLAGS=list(board_config.get("upload.minichlink_flags", [])) + env.get("UPLOAD_FLAGS", []),
         UPLOADERPOSTFLAGS="%s -b" % str(flash_start), # address, (re)boot from halt
         UPLOADCMD="$UPLOADER $UPLOADERFLAGS -w $SOURCE $UPLOADERPOSTFLAGS",
     )

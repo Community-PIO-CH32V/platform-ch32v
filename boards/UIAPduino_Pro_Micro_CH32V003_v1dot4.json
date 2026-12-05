@@ -12,6 +12,10 @@
     "f_cpu": "48000000L",
     "hwids": [
       [
+        "0x1209",
+        "0xB803"
+      ],
+      [
         "0x1A86",
         "0x8010"
       ]
@@ -40,7 +44,11 @@
   "upload": {
     "maximum_ram_size": 2048,
     "maximum_size": 16384,
-    "protocol": "wch-link",
+    "minichlink_flags": [
+      "-c",
+      "0x1209b803"
+    ],
+    "protocol": "minichlink",
     "protocols": [
       "wch-link",
       "minichlink",
