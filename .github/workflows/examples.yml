@@ -1,54 +1,98 @@
 name: Examples
 
-on: [push, pull_request]
+# pushes to branches with a pull request are already built through the pull_request event
+on:
+  push:
+    branches: [develop, main, master]
+  pull_request:
+  workflow_dispatch:
+
+# a new push to a pull request cancels the run of the previous one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    # Several examples per job: the packages are downloaded once per job (and cached), and there are fewer jobs
+    # than GitHub runs in parallel (20, of which 5 on macOS). The groups are balanced by their build times on
+    # Windows (the slowest runner). Every example in examples/ must be in exactly one group.
     strategy:
       fail-fast: false
       matrix:
-        #os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
         os: [ubuntu-latest, windows-latest, macos-latest]
-        example:
-          - "examples/adc-cpu-temp-none-os"
-          - "examples/adc-simple-none-os"
-          - "examples/blinky-arduino"
-          - "examples/blinky-arduino-ch32v003"
-          - "examples/blinky-arduino-ch32v307"
-          - "examples/blinky-arduino-tinyusb"
-          - "examples/blinky-ch32fun"
-          - "examples/blinky-ch32fun-ch5xx"
-          - "examples/blinky-none-os"
-          - "examples/blinky-none-os-ch5xx"
-          - "examples/blinky-none-os-ch6xx"
-          - "examples/blinky-none-os-h41x-dual"
-          - "examples/ch32fun-blink"
-          - "examples/ch32fun-oled"
-          - "examples/ch32fun-rv003usb-composite-hid"
-          - "examples/uart-printf-none-os"
-          - "examples/webserver-ch32v307-none-os"
-          - "examples/webserver-ch32h417-none-os"
-          - "examples/blinky-freertos"
-          - "examples/blinky-freertos-ch58x-ch59x"
-          - "examples/hello-world-harmony-liteos"
-          - "examples/hello-world-harmony-liteos-ch5xx"
-          - "examples/hello-world-rt-thread"
-          - "examples/hello-world-rt-thread-ch5xx"
-          - "examples/hello-world-tencent-os"
-          - "examples/blinky-cpp-none-os"
-          - "examples/baremetal-ch32v003"
-          - "examples/baremetal-ch32v003-blinky"
-          - "examples/sdi-printf-ch32v003"
-          - "examples/tinyusb-arduino"
-          - "examples/usb-cdc-wch32v307-none-os"
-          - "examples/ble-hid-ch32v208"
-          - "examples/ble-usb-cdc-ch58x"
-          - "examples/ble-hid-ch572"
-          - "examples/ble-hid-ch59x"
-          - "examples/usb-pd-none-os"
-          - "examples/usb-pd-none-os-ch641"
-          - "examples/usb-pdf-logger-none-os-ch592"
-          - "examples/zephyr-blink"
+        group:
+          - name: noneos-1
+            cache: noneos
+            save_cache: true
+            examples: >-
+              examples/blinky-none-os
+              examples/blinky-none-os-ch5xx
+              examples/blinky-none-os-ch6xx
+              examples/webserver-ch32h417-none-os
+              examples/usb-pd-none-os-ch641
+              examples/ble-usb-cdc-ch58x
+              examples/baremetal-ch32v003-blinky
+          - name: noneos-2
+            cache: noneos
+            examples: >-
+              examples/blinky-cpp-none-os
+              examples/ble-hid-ch59x
+              examples/ble-hid-ch572
+              examples/uart-printf-none-os
+              examples/usb-pd-none-os
+              examples/blinky-none-os-h41x-dual
+              examples/usb-pdf-logger-none-os-ch592
+          - name: noneos-3
+            cache: noneos
+            examples: >-
+              examples/sdi-printf-ch32v003
+              examples/ble-hid-ch32v208
+              examples/adc-simple-none-os
+              examples/adc-cpu-temp-none-os
+              examples/usb-cdc-wch32v307-none-os
+              examples/webserver-ch32v307-none-os
+              examples/baremetal-ch32v003
+          - name: rtos-1
+            cache: rtos
+            save_cache: true
+            examples: >-
+              examples/hello-world-harmony-liteos
+              examples/blinky-freertos
+              examples/blinky-freertos-ch58x-ch59x
+              examples/hello-world-rt-thread-h41x-dual
+          - name: rtos-2
+            cache: rtos
+            examples: >-
+              examples/hello-world-rt-thread
+              examples/hello-world-tencent-os
+              examples/hello-world-harmony-liteos-ch5xx
+              examples/hello-world-rt-thread-ch5xx
+              examples/blinky-freertos-h41x-dual
+          - name: arduino
+            cache: arduino
+            save_cache: true
+            examples: >-
+              examples/blinky-arduino
+              examples/tinyusb-arduino
+              examples/blinky-arduino-tinyusb
+              examples/blinky-arduino-ch32v307
+              examples/blinky-arduino-ch32v003
+          - name: ch32fun
+            cache: ch32fun
+            save_cache: true
+            examples: >-
+              examples/blinky-ch32fun
+              examples/blinky-ch32fun-ch5xx
+              examples/ch32fun-blink
+              examples/ch32fun-oled
+              examples/ch32fun-rv003usb-composite-hid
+          - name: zephyr
+            cache: zephyr
+            save_cache: true
+            examples: >-
+              examples/zephyr-blink
+    name: build (${{ matrix.os }}, ${{ matrix.group.name }})
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -58,10 +102,54 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.10"
+      # The toolchain and frameworks, one cache per OS and family (see "cache" above), as the repository has
+      # 10 GB of cache in total. platform.json and platform.py define the package versions, so a change there
+      # starts with a fresh download.
+      - name: Restore PlatformIO packages
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.platformio/packages
+          key: pio-packages-${{ runner.os }}-${{ matrix.group.cache }}-${{ hashFiles('platform.json', 'platform.py') }}
       - name: Install dependencies
         run: |
           pip install -U https://github.com/platformio/platformio/archive/develop.zip
           pio pkg install --global --platform symlink://.
+      # builds all examples of the group, also after a failure, and lists the failed ones at the end
       - name: Build examples
         run: |
-          pio run -d ${{ matrix.example }}
+          failed=""
+          for example in ${{ matrix.group.examples }}; do
+            echo "::group::$example"
+            pio run -d "$example" || failed="$failed $example"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            for example in $failed; do echo "::error::$example failed"; done
+            exit 1
+          fi
+        shell: bash
+      # One group per family saves the cache, after installing the packages of all examples of the family
+      # (without building them), so that the cache has what the other groups of the family need too.
+      - name: Install the packages of all examples of the family
+        if: ${{ !cancelled() && matrix.group.save_cache && steps.cache.outputs.cache-hit != 'true' }}
+        run: |
+          examples=$(python .github/workflows/example_groups.py --family "${{ matrix.group.cache }}")
+          for example in $examples; do
+            pio pkg install -d "$example"
+          done
+        shell: bash
+      - name: Save PlatformIO packages
+        if: ${{ !cancelled() && matrix.group.save_cache && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.platformio/packages
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # every example is built: fails if one is in no group (or in two)
+  check-groups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the example groups
+        run: python .github/workflows/example_groups.py --check
