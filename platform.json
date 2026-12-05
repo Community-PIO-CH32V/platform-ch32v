@@ -117,31 +117,31 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino-wch32v003"
+      "version": "https://github.com/Community-PIO-CH32V/arduino-wch32v003.git#4a620f06790630a233edbabd3f92e7e9e2959880"
     },
     "framework-arduinoch32v": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/ArduinoCore-CH32V.git"
+      "version": "https://github.com/Community-PIO-CH32V/ArduinoCore-CH32V/archive/79dbd94076529963923906a97cddbaac8b3558ca.zip"
     },
     "framework-arduino-openwch-ch32": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git"
+      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#334f8ea1a908bd4a767cfae8eae989b16ddbf6da"
     },
     "framework-arduinoch32h4": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4.git"
+      "version": "https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4.git#8f8c62b8a2fd676d9bcd42ff6b5dd3eb8fe03ba5"
     },
     "framework-ch32v003fun": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/ch32v003fun/archive/c4e4aaaead258ac974ad6670cdca3ca3fecc290a.zip"
+      "version": "https://github.com/Community-PIO-CH32V/ch32v003fun/archive/8015f92e0308386de0e3c5309a1a003d6eb03431.zip"
     },
     "framework-zephyr": {
       "type": "framework",
