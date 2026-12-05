@@ -11,7 +11,7 @@
     ],
     "mabi": "ilp32",
     "march": "rv32imacxw",
-    "mcu": "ch32v203f6t6",
+    "mcu": "ch32v203f6p6",
     "series": "ch32v203",
     "spl_series": "ch32v20x"
   },
@@ -31,7 +31,7 @@
     "ch32fun",
     "ch32v003fun"
   ],
-  "name": "Generic CH32V203F6T6",
+  "name": "Generic CH32V203F6T6 (outdated name, use genericCH32V203F6P6)",
   "upload": {
     "maximum_ram_size": 10240,
     "maximum_size": 32768,
