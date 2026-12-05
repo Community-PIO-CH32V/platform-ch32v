@@ -147,7 +147,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/ch32v003fun/archive/8015f92e0308386de0e3c5309a1a003d6eb03431.zip"
+      "version": "https://github.com/Community-PIO-CH32V/ch32v003fun/archive/135d35acbf1a300a2d30eba3a842fb7443bea15e.zip"
     },
     "framework-zephyr": {
       "type": "framework",
