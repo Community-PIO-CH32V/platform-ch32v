@@ -38,7 +38,8 @@
     "protocol": "wch-link",
     "protocols": [
       "wch-link"
-    ]
+    ],
+    "ram_reserved_size": 1024
   },
   "url": "http://www.wch.cn/products/CH32V407.html",
   "vendor": "W.CH"

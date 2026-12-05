@@ -32,7 +32,7 @@
   "name": "Generic CH591D",
   "upload": {
     "maximum_ram_size": 26624,
-    "maximum_size": 253952,
+    "maximum_size": 196608,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

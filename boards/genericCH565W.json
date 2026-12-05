@@ -29,15 +29,17 @@
   ],
   "name": "Generic CH565W",
   "upload": {
-    "maximum_ram_size": 49152,
-    "maximum_size": 491520,
+    "maximum_ram_size": 16384,
+    "maximum_ramx_size": 32768,
+    "maximum_size": 458752,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",
       "minichlink",
       "isp",
       "wlink"
-    ]
+    ],
+    "ramx_offset_address": "0x20020000"
   },
   "url": "http://www.wch-ic.com/products/CH56X.html",
   "vendor": "W.CH"
