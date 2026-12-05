@@ -123,6 +123,17 @@ board = ...
 
 The configuration in regards to the builder scripts etc. are still in progress. See the above mentioned projects repository for now.
 
+## Compiler version
+
+The platform uses WCH's GCC 15.2.0 from MounRiver Studio 3.0.0 (tool prefix `riscv32-wch-elf-`) on Windows, Linux x86_64 and Apple Silicon Macs. WCH's GCC 12 and GCC 8 are still available; select one per environment if a project needs it:
+
+```ini
+[env:my_board]
+board_build.gcc_version = 12  ; 8, 12 or 15
+```
+
+Intel Macs use GCC 8, the only WCH toolchain built for them. With GCC 15, C++ exceptions do not work: WCH built its `libstdc++` without unwind tables, so every `throw` ends in `std::terminate`.
+
 # Media Supported Development Boards
 
 ![ch32v307 evt board](docs/ch307_evt.jpg)
