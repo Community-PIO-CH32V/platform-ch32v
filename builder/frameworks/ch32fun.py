@@ -35,6 +35,10 @@ if not isdir(join(FRAMEWORK_DIR, MAIN_FUN_DIR)):
 if chip_name.startswith("ch32v003"):
     # get rid of the wrong chip identifier in board definition file for V003 series
     env.ProcessUnFlags("-DCH32V00x")
+elif chip_name.startswith(("ch32v00", "ch32m007")):
+    # The other V00x (and the M007, a V007) are ch32fun's CH32V00x family. Its
+    # Makefile passes -DCH32V00x=1; the boards only have WCH's CH32V00Xx.
+    env.Append(CPPDEFINES=[("CH32V00x", 1)])
 
 # Add include paths and defines
 env.Append(
@@ -81,8 +85,9 @@ def get_ld_defines(chip_name: str):
     target_mcu: str = ""
     mcu_package: int = 0
     target_mcu_ld: int = 0
-    if chip_name.startswith("ch32v00"):
-        target_mcu = chip_name.upper()[0:len("ch32v00x")]
+    if chip_name.startswith(("ch32v00", "ch32m007")):
+        # the CH32M007 is a CH32V007 with a motor driver; ch32fun knows it as such
+        target_mcu = "CH32V007" if chip_name.startswith("ch32m007") else chip_name.upper()[0:len("ch32v00x")]
         mcu_package = 1
         if "003" in chip_name:
             target_mcu_ld = 0
@@ -123,8 +128,9 @@ def get_ld_defines(chip_name: str):
             elif "f7" in chip_name:
                 mcu_package = 1
             target_mcu_ld = 4
-        elif chip_name.startswith("ch32l103"):
-            target_mcu = chip_name.upper()[0:len("ch32l103")]
+        elif chip_name.startswith(("ch32l103", "ch32m103")):
+            # the CH32M103 is a CH32L103 (WCH's CH32L103 datasheet)
+            target_mcu = "CH32L103"
             if "f8" in chip_name:
                 mcu_package = 1
             elif "k8" in chip_name:
