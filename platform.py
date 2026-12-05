@@ -195,6 +195,10 @@ class Ch32vPlatform(PlatformBase):
                 self.frameworks["arduino"]["package"] = "framework-arduinoch32v"
             elif build_core == "openwch":
                self.frameworks["arduino"]["package"] = "framework-arduino-openwch-ch32"
+            elif build_core == "uiap_hid":
+                # tarosay's UIAPduino HID core: CH32V003 with WebHID / HID
+                # keyboard and mouse over rv003usb
+                self.frameworks["arduino"]["package"] = "framework-arduino-uiap-hid"
             elif build_core == "ch32h4":
                 # The CH32H4 core. Without this case the board fell through to
                 # the framework's default package, the CH32V003 core, and the
