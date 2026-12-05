@@ -1,7 +1,7 @@
 {
   "build": {
     "clock_source": "hsi+pll",
-    "extra_flags": "-DCH32V006F4 -DCH32V00Xx -DCH32VM00X -DCH32V006",
+    "extra_flags": "-DCH32V006D8 -DCH32V00Xx -DCH32VM00X -DCH32V006",
     "f_cpu": "48000000L",
     "hwids": [
       [
@@ -11,7 +11,7 @@
     ],
     "mabi": "ilp32e",
     "march": "rv32ec_zmmul_xw",
-    "mcu": "ch32v006f4p6",
+    "mcu": "ch32v006d8u7",
     "series": "ch32v006",
     "spl_series": "ch32v00Xx"
   },
@@ -27,10 +27,10 @@
     "ch32fun",
     "ch32v003fun"
   ],
-  "name": "Generic CH32V006F4P6",
+  "name": "Generic CH32V006D8U7",
   "upload": {
-    "maximum_ram_size": 4096,
-    "maximum_size": 16384,
+    "maximum_ram_size": 8192,
+    "maximum_size": 63488,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

@@ -128,6 +128,12 @@ class ChipInfo:
         # CH32X315/CH32X305 share the "ch32x3x5" SDK series naming.
         if self.name.lower().startswith("ch32x315") or self.name.lower().startswith("ch32x305"):
             return "ch32x3x5"
+        # CH32V203CC is a CH32V205 (WCH's CH32V205 datasheet), CH32M103 a CH32L103
+        # (WCH's CH32L103 datasheet; MounRiver builds it with the L103 SDK).
+        if self.name.lower().startswith("ch32v203cc"):
+            return "ch32v205"
+        if self.name.lower().startswith("ch32m103"):
+            return "ch32l103"
         return self.name[0:len("ch32vxxx")]
     
     def get_svd_file(self) -> str:
@@ -215,20 +221,25 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V005D6U6", 32, 6, 48, "QFN12", CH32V00X_M007),
     ChipInfo("CH32V005F6P6", 32, 6, 48, "TSSOP20", CH32V00X_M007),
     ChipInfo("CH32V005F6U6", 32, 6, 48, "QFN20", CH32V00X_M007),
-    ChipInfo("CH32V005E6R6", 32, 6, 48, "QFN20", CH32V00X_M007),
+    ChipInfo("CH32V005E6R6", 32, 6, 48, "QSOP24", CH32V00X_M007),
     # CH32V006
-    ChipInfo("CH32V006F8P6", 62, 8, 48, "TSSOP20", CH32V00X_M007),
-    ChipInfo("CH32V006F8U6", 62, 8, 48, "QFN20", CH32V00X_M007),
-    ChipInfo("CH32V006F4P6", 16, 4, 48, "QFN20", CH32V00X_M007),
+    ChipInfo("CH32V006F8P7", 62, 8, 48, "TSSOP20", CH32V00X_M007),
+    ChipInfo("CH32V006F8U7", 62, 8, 48, "QFN20", CH32V00X_M007),
+    ChipInfo("CH32V006F4U6", 16, 4, 48, "QFN20", CH32V00X_M007),
     ChipInfo("CH32V006E8R6", 62, 8, 48, "QSOP24", CH32V00X_M007),
-    ChipInfo("CH32V006K8U6", 62, 8, 48, "QFN32", CH32V00X_M007),
+    ChipInfo("CH32V006E8R7", 62, 8, 48, "QSOP24", CH32V00X_M007),
+    ChipInfo("CH32V006D8U7", 62, 8, 48, "QFN12", CH32V00X_M007),
+    ChipInfo("CH32V006K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
     # CH32V007
     ChipInfo("CH32V007E8R6", 62, 8, 48, "QSOP24", CH32V00X_M007),
+    ChipInfo("CH32V007E8R7", 62, 8, 48, "QSOP24", CH32V00X_M007),
     ChipInfo("CH32V007K8U6", 62, 8, 48, "QFN32", CH32V00X_M007),
+    ChipInfo("CH32V007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
     # CH32M007
     ChipInfo("CH32M007E8R6", 65, 8, 48, "QSOP24", CH32V00X_M007),
-    ChipInfo("CH32M007E8U6", 65, 8, 48, "QFN26C3", CH32V00X_M007),
+    ChipInfo("CH32M007E8U7", 65, 8, 48, "QFN26C3", CH32V00X_M007),
     ChipInfo("CH32M007G8R6", 65, 8, 48, "QSOP28", CH32V00X_M007),
+    ChipInfo("CH32M007K8U7", 65, 8, 48, "QFN32", CH32V00X_M007),
     # CH32V103
     ChipInfo("CH32V103C6T6", 32, 10, 72, "LQFP48", CH32V103),
     ChipInfo("CH32V103C8U6", 64, 20, 72, "QFN48", CH32V103),
@@ -236,14 +247,16 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V103R8T6", 64, 20, 72, "LQFP64M", CH32V103),
     # CH32V203
     # Note. These seem to actually all have 224K of flash, just the first 32, 64 or 128K being fast 
-    ChipInfo("CH32V203F6T6", 32, 10, 144, "TSSOP20", CH32V203),
+    ChipInfo("CH32V203F6P6", 32, 10, 144, "TSSOP20", CH32V203),
     ChipInfo("CH32V203F8P6", 64, 20, 144, "TSSOP20", CH32V203),
     ChipInfo("CH32V203F8U6", 64, 20, 144, "QFN20X3", CH32V203),
     ChipInfo("CH32V203G6U6", 32, 10, 144, "QFN28X4", CH32V203),
     ChipInfo("CH32V203G8R6", 64, 20, 144, "QSOP28", CH32V203),
     ChipInfo("CH32V203K6T6", 32, 10, 144, "LQFP32", CH32V203),
     ChipInfo("CH32V203K8T6", 64, 20, 144, "LQFP32", CH32V203),
+    ChipInfo("CH32V203K8U7", 64, 20, 144, "QFN32", CH32V203),
     ChipInfo("CH32V203C6T6", 32, 10, 144, "LQFP48", CH32V203),
+    ChipInfo("CH32V203C6U6", 32, 10, 144, "QFN48X7", CH32V203),
     ChipInfo("CH32V203C8T6", 64, 20, 144, "LQFP48", CH32V203),
     ChipInfo("CH32V203C8U6", 64, 20, 144, "QFN48X7", CH32V203),
     ChipInfo("CH32V203RBT6", 128, 64, 144, "LQFP64M", CH32V203),
@@ -251,22 +264,24 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V205CCT6", 256, 32, 192, "LQFP48", CH32V205),
     ChipInfo("CH32V205RCT6", 256, 32, 192, "LQFP64", CH32V205),
     ChipInfo("CH32V205VCT6", 256, 32, 192, "LQFP100", CH32V205),
+    ChipInfo("CH32V203CCT6", 256, 32, 192, "LQFP48", CH32V205),
     # CH32V208
     ChipInfo("CH32V208GBU6", 128, 64, 144, "QFN28X4", CH32V208),
     ChipInfo("CH32V208CBU6", 128, 64, 144, "QFN48X5", CH32V208),
     ChipInfo("CH32V208RBT6", 128, 64, 144, "LQFP64M", CH32V208),
     ChipInfo("CH32V208WBU6", 128, 64, 144, "QFN68X8", CH32V208),
     # CH32V30x
-    ChipInfo("CH32V303CBT6", 128, 32, 144, "LQFP58", CH32V303),
+    ChipInfo("CH32V303CBT6", 128, 32, 144, "LQFP48", CH32V303),
     ChipInfo("CH32V303RBT6", 128, 32, 144, "LQFP64M", CH32V303),
     ChipInfo("CH32V303RCT6", 256, 64, 144, "LQFP64M", CH32V303),
+    ChipInfo("CH32V303RCT7", 256, 64, 144, "LQFP64M", CH32V303),
     ChipInfo("CH32V303VCT6", 256, 64, 144, "LQFP100", CH32V303),
     ChipInfo("CH32V305FBP6", 128, 32, 144, "TSSOP20", CH32V305),
     ChipInfo("CH32V305GBU6", 128, 32, 144, "QFN28", CH32V305),
     ChipInfo("CH32V305CCT6", 256, 64, 144, "LQFP48", CH32V305),
     ChipInfo("CH32V305RBT6", 128, 32, 144, "LQFP64M", CH32V305),
     ChipInfo("CH32V307RCT6", 256, 64, 144, "LQFP64M", CH32V307),
-    ChipInfo("CH32V307WCU6", 256, 64, 144, "QFN64X8", CH32V307),
+    ChipInfo("CH32V307WCU6", 256, 64, 144, "QFN68", CH32V307),
     ChipInfo("CH32V307VCT6", 256, 64, 144, "LQFP100", CH32V307),
     # CH32V317
     ChipInfo("CH32V317TCU6", 256, 64, 144, "QFN36C4", CH32V317),
@@ -276,6 +291,7 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V407RET6", 512, 200, 200, "LQFP64", CH32V407),
     ChipInfo("CH32V407VET6", 512, 200, 200, "LQFP100", CH32V407),
     ChipInfo("CH32V407WEU6", 512, 200, 200, "QFN68", CH32V407),
+    ChipInfo("CH32V407KEU6", 512, 200, 200, "QFN32", CH32V407),
     # CH32V467 (CH32V407 + 4M/8M extended PSRAM)
     ChipInfo("CH32V467RET6", 512, 200, 200, "LQFP64", CH32V467),
     ChipInfo("CH32V467VET6", 512, 200, 200, "LQFP100", CH32V467),
@@ -297,12 +313,15 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32X035G8R6", 62, 20, 48, "QSOP28", CH32X035),
     ChipInfo("CH32X035F8U6", 62, 20, 48, "QFN20", CH32X035),
     ChipInfo("CH32X035F7P6", 62, 20, 48, "TSSOP20", CH32X035),
+    ChipInfo("CH32X035D8U6", 62, 20, 48, "QFN12", CH32X035),
     ChipInfo("CH32X033F8P6", 62, 20, 48, "TSSOP20", CH32X035),
     # CH32L10x
     ChipInfo("CH32L103F8P6", 64, 20, 96, "TSSOP20", CH32L103),
     ChipInfo("CH32L103F8U6", 64, 20, 96, "QFN20", CH32L103),
     ChipInfo("CH32L103G8R6", 64, 20, 96, "QSOP28", CH32L103),
     ChipInfo("CH32L103K8U6", 64, 20, 96, "QFN32", CH32L103),
+    ChipInfo("CH32L103K8U7", 64, 20, 96, "QFN32", CH32L103),
+    ChipInfo("CH32M103G8R6", 64, 20, 96, "QSOP28", CH32L103),
     ChipInfo("CH32L103C8T6", 64, 20, 96, "LQFP48", CH32L103),
     # CH32H41x (960K nonzero-wait-state flash), 400 MHz V5F, 100 MHz on V3F.
     #
@@ -578,6 +597,12 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         extra_flags += [
             f"-D{info.name[0:len('ch32vxxx')]}",
         ]
+        if chip_l.startswith(("ch32v203cc", "ch32m103")):
+            # a chip in another chip's SDK (CH32V203CC: V205, CH32M103: L103):
+            # that chip's macros as well, which pick the startup file and
+            # which code written for that chip tests
+            other = info.exact_series().upper()
+            extra_flags += [f for f in (f"-D{other[:-1]}X", f"-D{other[:-1]}x", f"-D{other}") if f not in extra_flags]
     classification_macro = info.get_classification_macro()
     if classification_macro is not None:
         extra_flags += ["-D" + classification_macro]
