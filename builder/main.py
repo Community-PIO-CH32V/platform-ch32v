@@ -49,7 +49,9 @@ env.Replace(
     CXX="%s-g++" % compiler_triple,
     OBJDUMP="%s-objdump" % compiler_triple,
     OBJCOPY="%s-objcopy" % compiler_triple,
-    RANLIB="%s-ranlib" % compiler_triple,
+    # gcc-ranlib loads the LTO plugin; plain ranlib would rewrite the index
+    # of an archive of LTO objects without their symbols
+    RANLIB="%s-gcc-ranlib" % compiler_triple,
     SIZETOOL="%s-size" % compiler_triple,
     ARFLAGS=["rc"],
     SIZEPROGREGEXP=r"^(?:\.text|\.data|\.rodata|\.text.align|\.init|\.loadcodelalign|\.highcode|\.loadcode|\.vector)\s+(\d+).*",

@@ -70,6 +70,7 @@ If you use Mac, the usage of a Linux virtual machine may be required to run thes
     - [x] None OS ("Simple Peripheral Library" / native SDK)
     - [ ] Arduino
       - [x] for CH32V003 ([thanks to arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003))
+      - [x] for the UIAPduino Pro Micro CH32V003 with WebHID / USB keyboard and mouse (`board_build.core = uiap_hid`, [thanks to tarosay's UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32), see `examples/webhid-arduino-uiapduino`)
       - [x] for CH32V003, CH32V006, CH32V10x, CH32V20x, CH32V30x, CH32V407, CH32X035, CH32L103 ([thanks to openwch/arduino_core_ch32](https://github.com/openwch/arduino_core_ch32/))
       - [ ] for all else
     - [x] ch32fun (formerly ch32v003fun) by CNLohr
