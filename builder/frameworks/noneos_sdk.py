@@ -1,5 +1,6 @@
 from os.path import isdir, isfile, join, dirname, realpath, isabs
 from string import Template
+from bottle import SimpleTemplate  # PlatformIO depends on bottle
 from SCons.Script import DefaultEnvironment
 
 env = DefaultEnvironment()
@@ -31,63 +32,49 @@ class CustomTemplate(Template):
 # Section layout of the linker script per SDK series: the switches of the
 # SDK's platformio/ldscripts/Link.tpl (explained there). Each reproduces WCH's
 # own linker script for that family. Every other series uses LD_LAYOUTS["ch32"].
-_CH32_LAYOUT = dict(stack_sized=True, heap_end=True, freertos_symbol="plain", vector_section=True,
+LD_FLAGS = ("stack_sized", "heap_end", "freertos_irq_stack", "vector_section", "highcode_init",
+            "highcode_init_lma", "highcode", "vector_in_highcode", "vector_in_highcode_1k",
+            "wch_user_vectors", "highcode_lp", "text_handle_reset", "text_sdata2", "text_glue",
+            "rt_symtab", "dalign", "dalign_highcode", "dmadata")
+_CH32_LAYOUT = dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, vector_section=True,
                     highcode_init=True, highcode=True, highcode_lp=True, rt_symtab=True, dalign=True)
 LD_LAYOUTS = {
     "ch32": _CH32_LAYOUT,
     # WCH's layout, plus the RTOS symbols (FreeRTOS's IRQ stack, RT-Thread's
     # tables) that the RTOS ports for this chip need. Empty without an RTOS.
     "ch32v4x7": dict(stack_sized=True, heap_end=True, dalign=True,
-                     freertos_symbol="plain", rt_symtab=True),
+                     freertos_irq_stack=True, rt_symtab=True),
     "ch56x": dict(stack_sized=True, vector_section=True, text_glue=True, dalign=True, dmadata=True),
     "ch57x": dict(highcode=True, vector_in_highcode=True, text_handle_reset=True, text_sdata2=True,
                   dalign_highcode=True),
-    "ch58x": dict(stack_sized=True, heap_end=True, freertos_symbol="provide", highcode=True,
+    "ch58x": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode=True,
                   vector_in_highcode=True, wch_user_vectors=True, text_handle_reset=True,
                   text_sdata2=True, rt_symtab=True, dalign_highcode=True),
-    "ch59x": dict(stack_sized=True, heap_end=True, freertos_symbol="provide", highcode=True,
+    "ch59x": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode=True,
                   vector_in_highcode=True, text_handle_reset=True, text_sdata2=True,
                   dalign_highcode=True),
     "ch572": dict(highcode_init_lma=True, highcode=True, vector_in_highcode_1k=True,
                   text_handle_reset=True, text_sdata2=True),
-    "ch585": dict(stack_sized=True, heap_end=True, freertos_symbol="provide", highcode_init=True,
+    "ch585": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode_init=True,
                   highcode=True, highcode_lp=True, text_handle_reset=True, text_sdata2=True),
 }
 # WCH's default stack size where it is not 2K (smaller RAM gets less, see below)
 LD_DEFAULT_STACK = {"ch58x": 512, "ch59x": 512, "ch585": 512}
 
 
-class _Flags(dict):
-    """Switches not set for a layout are off."""
-    def __missing__(self, key):
-        return False
-
-
 def render_linker_template(text: str, flags: dict, regions: list, stack_size: int) -> str:
-    """Resolve the template's @if/@else/@endif lines, then fill in #memory and
-    #stack_size. regions: (name, attributes, origin, length) per MEMORY line."""
-    out, stack, active = [], [], True
-    env_flags = _Flags(flags)
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("@if "):
-            cond = bool(eval(s[4:], {"__builtins__": {}}, env_flags))
-            stack.append((active, cond))
-            active = active and cond
-        elif s == "@else":
-            parent, cond = stack[-1]
-            active = parent and not cond
-        elif s == "@endif":
-            active = stack.pop()[0]
-        elif active:
-            out.append(line)
-    if stack:
-        raise ValueError("Link.tpl: @if without @endif")
+    """Render the SDK's Link.tpl. flags: the layout's switches (the others are
+    off). regions: (name, attributes, origin, length) per MEMORY line."""
     def size(n):
         return "%dK" % (n // 1024) if n % 1024 == 0 else str(n)
-    memory = "\n".join("\t%s (%s) : ORIGIN = %s, LENGTH = %s" % (name, attrs, hex(origin), size(length))
-                       for name, attrs, origin, length in regions)
-    return "\n".join(out).replace("#memory", memory).replace("#stack_size", str(stack_size)) + "\n"
+    unknown = set(flags) - set(LD_FLAGS)
+    if unknown:
+        raise ValueError("Link.tpl: unknown switches %s" % sorted(unknown))
+    switches = dict.fromkeys(LD_FLAGS, False)
+    switches.update(flags)
+    return SimpleTemplate(text, noescape=True).render(
+        regions=[(name, attrs, hex(origin), size(length)) for name, attrs, origin, length in regions],
+        stack_size=stack_size, **switches)
 
 
 def get_linker_script(mcu: str, core: str) -> str:
@@ -128,7 +115,7 @@ def get_linker_script(mcu: str, core: str) -> str:
     template_file = join(FRAMEWORK_DIR, "platformio", "ldscripts", "Link.tpl")
     with open(template_file) as fp:
         text = fp.read()
-    if "#memory" in text:
+    if "{{stack_size}}" in text:
         content = render_linker_template(text, LD_LAYOUTS[layout_name], regions, stack_size)
     else:
         # An SDK package from before the universal template: CH32 only there,

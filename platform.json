@@ -87,7 +87,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-noneos-sdk/archive/04f075c1ec4d014cd2d10f42db808d3cdd7f562a.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-noneos-sdk/archive/1d3ac6ff4018af378baa1f0476ceda84daeb8698.zip"
     },
     "framework-wch-freertos": {
       "type": "framework",
