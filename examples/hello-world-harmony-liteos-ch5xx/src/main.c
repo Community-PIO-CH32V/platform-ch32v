@@ -12,7 +12,11 @@
 
 /******************************************************************************/
 /* 头文件包含 */
+#if defined(CH59X)
+#include "CH59x_common.h"
+#else
 #include "CH58x_common.h"
+#endif
 #include "stdarg.h"
 #include "los_tick.h"
 #include "los_task.h"
@@ -173,8 +177,14 @@ LITE_OS_SEC_TEXT_INIT int main(void)
 #if (defined(DCDC_ENABLE)) && (DCDC_ENABLE == TRUE)
     PWR_DCDCCfg(ENABLE);
 #endif
+#if defined(SYSCLK_FREQ)
+    /* CH585 */
     HSECFG_Capacitance(HSECap_18p);
     SetSysClock(SYSCLK_FREQ);
+#else
+    /* CH58x, CH59x: 60 MHz, which is FREQ_SYS */
+    SetSysClock(CLK_SOURCE_PLL_60MHz);
+#endif
 #if (defined(HAL_SLEEP)) && (HAL_SLEEP == TRUE)
     GPIOA_ModeCfg(GPIO_Pin_All, GPIO_ModeIN_PU);
     GPIOB_ModeCfg(GPIO_Pin_All, GPIO_ModeIN_PU);

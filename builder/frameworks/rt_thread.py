@@ -20,6 +20,9 @@ FRAMEWORK_DIR = platform.get_package_dir("framework-wch-rtthread")
 assert isdir(FRAMEWORK_DIR)
 # e.g., rtthread_ch32v30x
 rtthread_subseries = f"rtthread_{chip_series}"
+if chip_series == "ch32h417":
+    # one port per core (V3F, V5F): rtthread_ch32h417_v3f, rtthread_ch32h417_v5f
+    rtthread_subseries += "_" + str(board.get("build.cpu_core", "v3f")).lower()
 
 env.Append(
     CPPPATH=[

@@ -19,6 +19,9 @@ FRAMEWORK_DIR = platform.get_package_dir("framework-wch-freertos")
 assert isdir(FRAMEWORK_DIR)
 # e.g., FreeRTOS_ch32v30x
 freertos_subseries = f"FreeRTOS_{chip_series}"
+if chip_series == "ch32h417":
+    # one port per core (V3F, V5F): FreeRTOS_ch32h417_v3f, FreeRTOS_ch32h417_v5f
+    freertos_subseries += "_" + str(board.get("build.cpu_core", "v3f")).lower()
 
 env.Append(
     CPPPATH=[

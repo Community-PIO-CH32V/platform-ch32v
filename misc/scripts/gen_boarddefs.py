@@ -38,7 +38,8 @@ CH32X3X5_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
 CH32X315 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
 CH32X305 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
 CH32L103 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32L103xx.svd", "ch32l10x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["ch32fun"])
+# WCH ships FreeRTOS and RT-Thread for each core (the _V3F and _V5F boards; the plain board builds the V3F)
+CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["freertos", "rt-thread", "ch32fun"])
 # actually CH565, CH569
 CH56X = WCHChipSeries("CH56x Series", "rv32imac", "ilp32", "CH56Xxx.svd", "ch56x", ["ch32fun"])
 # no actual board definition for this yet
@@ -47,13 +48,14 @@ CH564 = WCHChipSeries("CH564", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH564.svd
 CH57X = WCHChipSeries("CH57x Series", "rv32imac", "ilp32", "CH57Xxx.svd", "ch57x", ["ch32fun"])
 CH570_CH572 = WCHChipSeries("CH570/CH572 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH572.svd", "ch572", ["ch32fun"])
 # actually CH582
-CH58X = WCHChipSeries("CH58x Series", "rv32imac", "ilp32", "CH58Xxx.svd", "ch58x", ["freertos", "rt-thread", "ch32fun"])
+CH58X = WCHChipSeries("CH58x Series", "rv32imac", "ilp32", "CH58Xxx.svd", "ch58x", ["freertos", "rt-thread", "harmony-liteos", "ch32fun"])
 # CH581M is seperate from this mess too, ughh 
 CH585_CH584 = WCHChipSeries("CH585 Series", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH585.svd", "ch585", ["freertos", "rt-thread", "harmony-liteos", "ch32fun"])
 # actually CH591/CH592
-CH59X = WCHChipSeries("CH59x Series", "rv32imac", "ilp32", "CH59Xxx.svd", "ch59x", ["freertos", "rt-thread", "ch32fun"])
+CH59X = WCHChipSeries("CH59x Series", "rv32imac", "ilp32", "CH59Xxx.svd", "ch59x", ["freertos", "rt-thread", "harmony-liteos", "ch32fun"])
 CH641 = WCHChipSeries("CH641 Series", "rv32ec_zmmul_xw", "ilp32e", "CH641.svd", "ch641", [])
-CH643 = WCHChipSeries("CH643 Series", "rv32imacxw", "ilp32", "CH643.svd", "ch643", [])
+# WCH ships FreeRTOS, LiteOS, RT-Thread and TencentOS examples for the CH643
+CH643 = WCHChipSeries("CH643 Series", "rv32imacxw", "ilp32", "CH643.svd", "ch643", ["freertos", "harmony-liteos", "rt-thread", "tencent-os"])
 
 @dataclass
 class ChipInfo:

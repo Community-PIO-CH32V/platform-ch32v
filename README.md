@@ -73,10 +73,11 @@ If you use Mac, the usage of a Linux virtual machine may be required to run thes
       - [x] for CH32V003, CH32V10x, CH32V20x, CH32V30x, CH32X035, CH32L103 ([thanks to openwch/arduino_core_ch32](https://github.com/openwch/arduino_core_ch32/))
       - [ ] for all else
     - [x] ch32fun (formerly ch32v003fun) by CNLohr
-    - [x] FreeRTOS
-    - [x] (Huawei) Harmony LiteOS
-    - [x] RT-Thread
-    - [x] TencentOS Lite-M
+    - RTOSes: WCH's ports from the current EVT releases
+      - [x] FreeRTOS: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH32H41x (both cores), CH58x, CH585, CH59x
+      - [x] (Huawei) Harmony LiteOS: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH58x, CH585, CH59x
+      - [x] RT-Thread: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH32H41x (both cores), CH58x, CH585, CH59x
+      - [x] TencentOS Lite-M: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643
 - debuggers (also implicitly uploaders)
     - [x] WCH-Link(E)
     - [ ] ST-Link

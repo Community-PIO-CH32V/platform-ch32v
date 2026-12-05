@@ -23,7 +23,11 @@
     "svd_path": "CH643.svd"
   },
   "frameworks": [
-    "noneos-sdk"
+    "noneos-sdk",
+    "freertos",
+    "harmony-liteos",
+    "rt-thread",
+    "tencent-os"
   ],
   "name": "Generic CH643U",
   "upload": {

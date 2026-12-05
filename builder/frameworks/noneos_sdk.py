@@ -35,7 +35,7 @@ class CustomTemplate(Template):
 LD_FLAGS = ("stack_sized", "heap_end", "freertos_irq_stack", "vector_section", "highcode_init",
             "highcode_init_lma", "highcode", "vector_in_highcode", "vector_in_highcode_1k",
             "wch_user_vectors", "highcode_lp", "text_handle_reset", "text_sdata2", "text_glue",
-            "rt_symtab", "dalign", "dalign_highcode", "dmadata")
+            "rt_symtab", "rtos_highcode", "dalign", "dalign_highcode", "dmadata")
 _CH32_LAYOUT = dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, vector_section=True,
                     highcode_init=True, highcode=True, highcode_lp=True, rt_symtab=True, dalign=True)
 LD_LAYOUTS = {
@@ -52,11 +52,12 @@ LD_LAYOUTS = {
                   text_sdata2=True, rt_symtab=True, dalign_highcode=True),
     "ch59x": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode=True,
                   vector_in_highcode=True, text_handle_reset=True, text_sdata2=True,
-                  dalign_highcode=True),
+                  dalign_highcode=True, rtos_highcode=True),
     "ch572": dict(highcode_init_lma=True, highcode=True, vector_in_highcode_1k=True,
                   text_handle_reset=True, text_sdata2=True),
     "ch585": dict(stack_sized=True, heap_end=True, freertos_irq_stack=True, highcode_init=True,
-                  highcode=True, highcode_lp=True, text_handle_reset=True, text_sdata2=True),
+                  highcode=True, highcode_lp=True, text_handle_reset=True, text_sdata2=True,
+                  rtos_highcode=True),
 }
 # WCH's default stack size where it is not 2K (smaller RAM gets less, see below)
 LD_DEFAULT_STACK = {"ch58x": 512, "ch59x": 512, "ch585": 512}

@@ -33,6 +33,9 @@
 #elif defined(CH32L10X)
 #include <ch32l103.h>
 #define MCU_SERIES "CH32L10x"
+#elif defined(CH643)
+#include <ch643.h>
+#define MCU_SERIES "CH643"
 #endif
 #include <rtthread.h>
 #include <rthw.h>

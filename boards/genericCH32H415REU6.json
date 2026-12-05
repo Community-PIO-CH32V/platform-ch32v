@@ -24,6 +24,8 @@
   },
   "frameworks": [
     "noneos-sdk",
+    "freertos",
+    "rt-thread",
     "ch32fun",
     "ch32v003fun"
   ],
