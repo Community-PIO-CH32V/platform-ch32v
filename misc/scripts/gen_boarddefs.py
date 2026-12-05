@@ -26,7 +26,8 @@ CH32V303 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V303xx.svd", 
 CH32V305 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V305xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V307 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V307xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V317 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V317xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
-# CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun / arduino support)
+# CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun; Arduino only for the
+# CH32V407VET6, the one variant of the openwch core, see known_openwchcore_variants)
 CH32V4X7_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
 CH32V407 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
 CH32V467 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
@@ -438,6 +439,8 @@ class OpenWCHVariant:
     variant_folder: str
     variant_h: str
     extra_macros: Optional[str] = None
+    # linker script in the core's system/<series>/SRC/Ld/, if not Link.ld
+    ldscript: Optional[str] = None
 known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v003f4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h"),
     OpenWCHVariant("ch32v103r8t6", "CH32V10x/CH32V103R8T6", "variant_CH32V103R8T6.h", "-DCH32V10x_3V3"),
@@ -447,6 +450,9 @@ known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v203g8", "CH32V20x/CH32V203G8", "variant_CH32V203G8.h"),
     OpenWCHVariant("ch32v203rb", "CH32V20x/CH32V203RB", "variant_CH32V203RB.h"),
     OpenWCHVariant("ch32v307vct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C"),
+    # the board already defines CH32V30x_D8
+    OpenWCHVariant("ch32v303cbt6", "CH32V30x/CH32V303CBT6", "variant_CH32V303CBT6.h", ldscript="Link_v303.ld"),
+    OpenWCHVariant("ch32v407vet6", "CH32V4x7/CH32V407VET6", "variant_CH32V407VET6.h"),
     OpenWCHVariant("ch32x035g8u", "CH32X035/CH32X035G8U", "variant_CH32X035G8U.h"),
     OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
     OpenWCHVariant("ch32v006k8", "CH32VM00X/CH32V006K8", "variant_CH32V006K8.h"),
@@ -477,6 +483,8 @@ def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, An
                 }
             }   
         })
+        if matching_variant.ldscript is not None:
+            patch_info["build.arduino"]["openwch"]["ldscript"] = matching_variant.ldscript
     if matching_variant.extra_macros is not None:
         base_json["build"]["extra_flags"] += matching_variant.extra_macros
 

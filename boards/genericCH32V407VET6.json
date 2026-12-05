@@ -1,5 +1,11 @@
 {
   "build": {
+    "arduino": {
+      "openwch": {
+        "variant": "CH32V4x7/CH32V407VET6",
+        "variant_h": "variant_CH32V407VET6.h"
+      }
+    },
     "clock_source": "hse+pll",
     "core": "openwch",
     "extra_flags": "-DCH32V407VE -DCH32V4X7 -DCH32V4x7 -DCH32V407",
@@ -29,7 +35,8 @@
     "freertos",
     "harmony-liteos",
     "rt-thread",
-    "tencent-os"
+    "tencent-os",
+    "arduino"
   ],
   "name": "Generic CH32V407VET6",
   "upload": {
