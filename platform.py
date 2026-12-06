@@ -45,13 +45,14 @@ class Ch32vPlatform(PlatformBase):
     # builds for every host, but not WCH's "xw" extension: the builder takes
     # "xw" out of -march and maps interrupt("WCH-Interrupt-fast") to a standard
     # interrupt handler.
-    # The packages are xPack's release archives with a package.json added
-    # (named toolchain-riscv, like the xPack-based platformio/toolchain-riscv
-    # in the registry, which has no Linux ARM64 build), see
-    # https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack
+    # The packages are xPack's release archives with a package.json added,
+    # see https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack. They
+    # are named toolchain-riscv-xpack: WCH's toolchain is toolchain-riscv, and
+    # a core keeps one package per name, so with a shared name every switch
+    # between the two would download the other one again.
     xpack_toolchain = {
         sys_type: "https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack/releases/download/"
-                  "v15.2.0-1/toolchain-riscv-%s-1.150200.1.tar.gz" % sys_type
+                  "v15.2.0-1/toolchain-riscv-xpack-%s-1.150200.1.tar.gz" % sys_type
         for sys_type in ("windows_amd64", "linux_x86_64", "linux_aarch64", "darwin_x86_64", "darwin_arm64")
     }
 
@@ -176,7 +177,9 @@ class Ch32vPlatform(PlatformBase):
             if sys_type not in Ch32vPlatform.xpack_toolchain:
                 sys.stderr.write("Error: there is no RISC-V toolchain for %s\n" % sys_type)
                 sys.exit(1)
-            self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.xpack_toolchain[sys_type]
+            self.packages["toolchain-riscv-xpack"]["version"] = Ch32vPlatform.xpack_toolchain[sys_type]
+            self.packages["toolchain-riscv-xpack"]["optional"] = False
+            self.packages["toolchain-riscv"]["optional"] = True
         elif sys_type not in Ch32vPlatform.riscv_toolchain:
             sys.stderr.write(
                 "Error: WCH has no toolchain for %s, use board_build.toolchain = xpack\n" % sys_type)

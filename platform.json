@@ -166,6 +166,12 @@
       "owner": "platformio",
       "version": "https://github.com/Community-PIO-CH32V/toolchain-riscv-windows.git"
     },
+    "toolchain-riscv-xpack": {
+      "type": "toolchain",
+      "optional": true,
+      "owner": "community-ch32v",
+      "version": "~1.150200.1"
+    },
     "tool-openocd-riscv-wch": {
       "type": "uploader",
       "owner": "community-ch32v",

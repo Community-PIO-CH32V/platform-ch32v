@@ -35,7 +35,8 @@ chip_name = str(board_config.get("build.mcu", "")).lower()
 # version encodes it in the second field: 1.80300.x is GCC 8.3, 1.120200.x
 # GCC 12.2, 1.150200.x GCC 15.2.
 toolchain = platform.selected_toolchain(util.get_systype(), board_config.get("build.toolchain", ""))
-gcc_major = int(platform.get_package_version("toolchain-riscv").split(".")[1]) // 10000
+toolchain_package = "toolchain-riscv-xpack" if toolchain == "xpack" else "toolchain-riscv"
+gcc_major = int(platform.get_package_version(toolchain_package).split(".")[1]) // 10000
 if toolchain == "xpack":
     # upstream GCC (xPack), see platform.py
     compiler_triple = "riscv-none-elf"
