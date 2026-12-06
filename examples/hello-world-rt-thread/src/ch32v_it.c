@@ -15,8 +15,6 @@
 
 
 
-void NMI_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void HardFault_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 
 /*********************************************************************
  * @fn      NMI_Handler
@@ -25,13 +23,11 @@ void HardFault_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
  *
  * @return  none
  */
-void NMI_Handler(void)
+INT_STACK_IRQ_HANDLER(NMI_Handler)
 {
-    GET_INT_SP();
     rt_interrupt_enter();
     rt_kprintf(" NMI Handler\r\n");
     rt_interrupt_leave();
-    FREE_INT_SP();
 }
 
 /*********************************************************************
@@ -41,12 +37,9 @@ void NMI_Handler(void)
  *
  * @return  none
  */
-void HardFault_Handler(void)
+INT_STACK_IRQ_HANDLER(HardFault_Handler)
 {
-    GET_INT_SP();
     rt_interrupt_enter();
     rt_kprintf(" hardfult\r\n");
     rt_interrupt_leave();
-    FREE_INT_SP();
-
 }

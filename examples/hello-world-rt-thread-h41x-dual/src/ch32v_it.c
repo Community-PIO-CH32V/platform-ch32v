@@ -16,8 +16,6 @@
 
 
 /* plain interrupt(): the H41x startup turns hardware stacking off for RT-Thread */
-void NMI_Handler(void) __attribute__((interrupt()));
-void HardFault_Handler(void) __attribute__((interrupt()));
 
 /*********************************************************************
  * @fn      NMI_Handler
@@ -26,13 +24,11 @@ void HardFault_Handler(void) __attribute__((interrupt()));
  *
  * @return  none
  */
-void NMI_Handler(void)
+INT_STACK_IRQ_HANDLER(NMI_Handler)
 {
-    GET_INT_SP();
     rt_interrupt_enter();
     rt_kprintf(" NMI Handler\r\n");
     rt_interrupt_leave();
-    FREE_INT_SP();
 }
 
 /*********************************************************************
@@ -42,12 +38,9 @@ void NMI_Handler(void)
  *
  * @return  none
  */
-void HardFault_Handler(void)
+INT_STACK_IRQ_HANDLER(HardFault_Handler)
 {
-    GET_INT_SP();
     rt_interrupt_enter();
     rt_kprintf(" hardfult\r\n");
     rt_interrupt_leave();
-    FREE_INT_SP();
-
 }
