@@ -74,6 +74,7 @@ jobs:
             save_cache: true
             examples: >-
               examples/blinky-arduino
+              examples/blinky-arduino-ch32-community
               examples/tinyusb-arduino
               examples/blinky-arduino-tinyusb
               examples/blinky-arduino-ch32v307

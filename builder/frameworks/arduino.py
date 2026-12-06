@@ -47,6 +47,11 @@ elif core == "openwch":
     build_script = join(
         env.PioPlatform().get_package_dir("framework-arduino-openwch-ch32"),
         "tools", "platformio-build.py")
+# https://github.com/ch32-community/arduino_core_ch32 (community fork of the openwch core)
+elif core == "ch32-community":
+    build_script = join(
+        env.PioPlatform().get_package_dir("framework-arduino-ch32-community"),
+        "tools", "platformio-build.py")
 # https://github.com/tarosay/arduino_core_ch32 (UIAPduino HID, CH32V003 only)
 elif core == "uiap_hid":
     build_script = join(

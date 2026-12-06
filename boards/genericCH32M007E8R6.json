@@ -1,6 +1,13 @@
 {
   "build": {
+    "arduino": {
+      "ch32-community": {
+        "variant": "CH32VM00X/CH32M007E8",
+        "variant_h": "variant_CH32M007E8.h"
+      }
+    },
     "clock_source": "hsi+pll",
+    "core": "ch32-community",
     "extra_flags": "-DCH32M007E8 -DCH32V00Xx -DCH32VM00X -DCH32M007 -DCH32V007_M007",
     "f_cpu": "48000000L",
     "hwids": [
@@ -25,7 +32,8 @@
   "frameworks": [
     "noneos-sdk",
     "ch32fun",
-    "ch32v003fun"
+    "ch32v003fun",
+    "arduino"
   ],
   "name": "Generic CH32M007E8R6",
   "upload": {

@@ -195,6 +195,9 @@ class Ch32vPlatform(PlatformBase):
                 self.frameworks["arduino"]["package"] = "framework-arduinoch32v"
             elif build_core == "openwch":
                self.frameworks["arduino"]["package"] = "framework-arduino-openwch-ch32"
+            elif build_core == "ch32-community":
+                # the ch32-community fork of the openwch core
+                self.frameworks["arduino"]["package"] = "framework-arduino-ch32-community"
             elif build_core == "uiap_hid":
                 # tarosay's UIAPduino HID core: CH32V003 with WebHID / HID
                 # keyboard and mouse over rv003usb

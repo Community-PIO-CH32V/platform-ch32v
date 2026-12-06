@@ -414,6 +414,10 @@ known_boards: List[KnownBoard] = [
                             "openwch": { 
                                 "variant": "CH32V20x/CH32V203G6_ADAFRUIT_QTPY", 
                                 "variant_h": "variant_CH32V203G6_ADAFRUIT_QTPY.h"
+                            },
+                            "ch32-community": {
+                                "variant": "CH32V20x/CH32V203G6_ADAFRUIT_QTPY",
+                                "variant_h": "variant_CH32V203G6_ADAFRUIT_QTPY.h"
                             }
                         },
                         "upload.protocol": "isp",
@@ -444,6 +448,10 @@ class OpenWCHVariant:
     extra_macros: Optional[str] = None
     # linker script in the core's system/<series>/SRC/Ld/, if not Link.ld
     ldscript: Optional[str] = None
+    # make this core the board's default Arduino core. False for chips that
+    # only borrow the variant of a bigger package of the same chip, whose
+    # default stays the core that has a proper variant for them.
+    default_core: bool = True
 known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v003f4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h"),
     OpenWCHVariant("ch32v103r8t6", "CH32V10x/CH32V103R8T6", "variant_CH32V103R8T6.h", "-DCH32V10x_3V3"),
@@ -459,6 +467,43 @@ known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32x035g8u", "CH32X035/CH32X035G8U", "variant_CH32X035G8U.h"),
     OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
     OpenWCHVariant("ch32v006k8", "CH32VM00X/CH32V006K8", "variant_CH32V006K8.h"),
+    # No variant of their own in the openwch core: the variant of the same chip
+    # in a bigger package. Only the pins of the smaller package can be used.
+    OpenWCHVariant("ch32v003a4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h", default_core=False),
+    OpenWCHVariant("ch32v003j4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h", default_core=False),
+    OpenWCHVariant("ch32v307rct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
+    OpenWCHVariant("ch32v307wcu6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
+]
+
+# Variants of the ch32-community fork of the openwch core
+# (https://github.com/ch32-community/arduino_core_ch32), selected with
+# board_build.core = ch32-community. Same fields as above; the board JSON gets
+# them as build.arduino.ch32-community. The extra macros of a chip are already
+# set by its openwch variant above.
+known_ch32community_variants: List[OpenWCHVariant] = [
+    OpenWCHVariant("ch32v003f4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h"),
+    OpenWCHVariant("ch32v003a4", "CH32V00x/CH32V003A4", "variant_CH32V003A4.h"),
+    OpenWCHVariant("ch32v003j4", "CH32V00x/CH32V003J4", "variant_CH32V003J4.h"),
+    OpenWCHVariant("ch32v002a4", "CH32VM00X/CH32V002A4", "variant_CH32V002A4.h", ldscript="LinkV002.ld"),
+    OpenWCHVariant("ch32v002d4", "CH32VM00X/CH32V002D4", "variant_CH32V002D4.h", ldscript="LinkV002.ld"),
+    OpenWCHVariant("ch32v002f4", "CH32VM00X/CH32V002F4", "variant_CH32V002F4.h", ldscript="LinkV002.ld"),
+    OpenWCHVariant("ch32v002j4", "CH32VM00X/CH32V002J4", "variant_CH32V002J4.h", ldscript="LinkV002.ld"),
+    OpenWCHVariant("ch32v006e8", "CH32VM00X/CH32V006E8", "variant_CH32V006E8.h"),
+    OpenWCHVariant("ch32v006f8", "CH32VM00X/CH32V006F8", "variant_CH32V006F8.h"),
+    OpenWCHVariant("ch32v006k8", "CH32VM00X/CH32V006K8", "variant_CH32V006K8.h"),
+    OpenWCHVariant("ch32m007e8", "CH32VM00X/CH32M007E8", "variant_CH32M007E8.h"),
+    OpenWCHVariant("ch32v103r8t6", "CH32V10x/CH32V103R8T6", "variant_CH32V103R8T6.h"),
+    OpenWCHVariant("ch32v203c6", "CH32V20x/CH32V203C6", "variant_CH32V203C6.h"),
+    OpenWCHVariant("ch32v203c8", "CH32V20x/CH32V203C8", "variant_CH32V203C8.h"),
+    OpenWCHVariant("ch32v203g6", "CH32V20x/CH32V203G6", "variant_CH32V203G6.h"),
+    OpenWCHVariant("ch32v203g8", "CH32V20x/CH32V203G8", "variant_CH32V203G8.h"),
+    OpenWCHVariant("ch32v203rb", "CH32V20x/CH32V203RB", "variant_CH32V203RB.h"),
+    OpenWCHVariant("ch32v307vct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h"),
+    OpenWCHVariant("ch32v307rct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", default_core=False),
+    OpenWCHVariant("ch32v307wcu6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", default_core=False),
+    OpenWCHVariant("ch32x035g8u", "CH32X035/CH32X035G8U", "variant_CH32X035G8U.h"),
+    OpenWCHVariant("ch32x033f8p", "CH32X035/CH32X033F8P", "variant_CH32X033F8P.h"),
+    OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
 ]
 
 def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info:ChipInfo, board_name: str):
@@ -473,7 +518,8 @@ def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, An
     matching_variant = matching_variants[0]
     if "arduino" not in base_json["frameworks"]:
         base_json["frameworks"].append("arduino")
-    base_json["build"]["core"] = "openwch"
+    if matching_variant.default_core or "core" not in base_json["build"]:
+        base_json["build"]["core"] = "openwch"
     if "build.arduino" in patch_info and "openwch" in patch_info["build.arduino"]:
         print("Info: Not overriding already set OpenWCH settings")
         return
@@ -490,6 +536,33 @@ def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, An
             patch_info["build.arduino"]["openwch"]["ldscript"] = matching_variant.ldscript
     if matching_variant.extra_macros is not None:
         base_json["build"]["extra_flags"] += matching_variant.extra_macros
+
+def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info: ChipInfo):
+    chip_l = info.name.lower()
+    matching_variants = [v for v in known_ch32community_variants if chip_l.startswith(v.mcu)]
+    if len(matching_variants) != 1:
+        if len(matching_variants) > 1:
+            print("Warning: Multiple ch32-community variants for chip")
+        return
+    matching_variant = matching_variants[0]
+    if "arduino" not in base_json["frameworks"]:
+        base_json["frameworks"].append("arduino")
+    # the default core only where no other core supports the chip
+    if "core" not in base_json["build"]:
+        base_json["build"]["core"] = "ch32-community"
+    # next to the openwch settings, in a copy (patch_info may share its dicts
+    # with known_boards)
+    arduino = dict(patch_info.get("build.arduino", {}))
+    if "ch32-community" in arduino:
+        print("Info: Not overriding already set ch32-community settings")
+        return
+    arduino["ch32-community"] = {
+        "variant": matching_variant.variant_folder,
+        "variant_h": matching_variant.variant_h
+    }
+    if matching_variant.ldscript is not None:
+        arduino["ch32-community"]["ldscript"] = matching_variant.ldscript
+    patch_info["build.arduino"] = arduino
 
 def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_info: Optional[Dict[str, Any]] = None, addtl_extra_flags:List[str] = None, clock_soure: str = "hsi+pll"):
     # simplifies things later
@@ -581,6 +654,7 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         base_json["frameworks"].append("zephyr")
         base_json["build"]["zephyr"] = {"variant": "usb_pdmon"}
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
+    add_ch32community_arduino_info(base_json, patch_info, info)
     base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))
 
     # add some classification macros
