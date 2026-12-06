@@ -133,7 +133,7 @@ The platform uses WCH's GCC 15.2.0 from MounRiver Studio 3.0.0 (tool prefix `ris
 board_build.gcc_version = 12  ; 8, 12 or 15
 ```
 
-Intel Macs use GCC 8, the only WCH toolchain built for them, except for chips whose instruction set GCC 8 does not know (see below). With GCC 15, C++ exceptions do not work: WCH built its `libstdc++` without unwind tables, so every `throw` ends in `std::terminate`.
+Intel Macs use GCC 8, the only WCH toolchain built for them, where it can build the project (see below). With GCC 15, C++ exceptions do not work: WCH built its `libstdc++` without unwind tables, so every `throw` ends in `std::terminate`.
 
 ### Open-source toolchain (xPack)
 
@@ -147,7 +147,12 @@ board_build.toolchain = xpack  ; wch (default) or xpack
 It has builds for Windows x64, Linux x86_64 and ARM64, and Intel and Apple Silicon Macs. It is the default:
 
 - on Linux ARM64, which has no WCH toolchain;
-- on Intel Macs, for chips with instruction set extensions that WCH's GCC 8 lacks: the CH32V002/V004/V005/V006/V007, CH32M007 and CH641 (`zmmul`, hardware multiplication), and the CH32H41x, CH32X305/X315, CH32V205 and CH570/572/584/585 (`zba`, `zbb`, `zbc`, `zbs`). GCC 8 would leave these extensions out, e.g. multiply in software. The other chips (CH32V003, V1/V2/V3, L103, X035, CH56x/57x/58x/59x, ...) keep WCH's GCC 8, which has all their instructions including `xw`.
+- on Intel Macs, where WCH's GCC 8 falls short:
+  - chips with instruction set extensions that GCC 8 lacks: the CH32V002/V004/V005/V006/V007, CH32M007 and CH641 (`zmmul`, hardware multiplication), and the CH32H41x, CH32X305/X315, CH32V205 and CH570/572/584/585 (`zba`, `zbb`, `zbc`, `zbs`). GCC 8 would leave these extensions out, e.g. multiply in software;
+  - the CH32V407/V467, whose SDK uses vector CSRs that GCC 8's assembler does not know;
+  - the Arduino framework, whose cores' linker scripts and flags GCC 8's linker rejects.
+
+  Everything else on Intel Macs (CH32V003, V1/V2/V3, L103, X035, CH56x/57x/58x/59x, ... with the NoneOS SDK, the RTOSes, ch32fun or Zephyr) keeps WCH's GCC 8, which has all their instructions including `xw`.
 
 `board_build.toolchain = wch` or `xpack` always overrides the default, and on Intel Macs `board_build.gcc_version = 8` also selects WCH's GCC 8. It is installed as its own package, `toolchain-riscv-xpack` (xPack's archives, see [toolchain-riscv-xpack](https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack)), next to WCH's `toolchain-riscv`, so projects using either can share one PlatformIO installation. Upstream GCC does not know WCH's extensions, so the platform adapts the build:
 

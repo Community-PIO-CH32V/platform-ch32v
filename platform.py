@@ -57,24 +57,38 @@ class Ch32vPlatform(PlatformBase):
     }
 
     # Hosts whose only WCH toolchain is GCC 8 (MounRiver Studio has no GCC 12
-    # or 15 for Intel Macs). GCC 8 knows none of the "z..." extensions
-    # (zmmul, zba, zbb, ...): the builder would drop them from -march, so
-    # e.g. a CH32V00x without "zmmul" multiplies in software. On these hosts,
-    # chips with such extensions default to the xPack toolchain, which has
-    # them but not "xw"; the other chips keep WCH's GCC 8 with "xw".
+    # or 15 for Intel Macs). There, the xPack toolchain (no "xw") is the
+    # default where GCC 8 falls short, and WCH's GCC 8 (with "xw") elsewhere:
+    # - chips with "z..." extensions (zmmul, zba, zbb, ...), which GCC 8 does
+    #   not know: the builder would drop them from -march, so e.g. a CH32V00x
+    #   without "zmmul" multiplies in software;
+    # - the CH32V4x7 series: its SDK reads vector CSRs (vxrm, vl, ...), which
+    #   GCC 8's assembler does not know;
+    # - the Arduino framework: GCC 8's linker rejects the ch32-community
+    #   core's linker scripts and the UIAP core's --no-warn-rwx-segments.
     gcc8_only_hosts = ("darwin_x86_64",)
 
     @staticmethod
-    def selected_toolchain(sys_type: str, option, march="", gcc_version="") -> str:
+    def gcc8_unsupported(march="", mcu="", frameworks=()) -> bool:
+        """True if WCH's GCC 8 cannot build for this chip and framework."""
+        if isinstance(frameworks, str):
+            frameworks = [f.strip() for f in frameworks.split(",")]
+        return ("_z" in str(march).lower()
+                or str(mcu).lower().startswith("ch32v4")
+                or "arduino" in (frameworks or ()))
+
+    @staticmethod
+    def selected_toolchain(sys_type: str, option, march="", gcc_version="", mcu="", frameworks=()) -> str:
         """'wch' or 'xpack': board_build.toolchain if set. Otherwise WCH's if
-        the host has one, except on a GCC 8 only host for a chip (-march) with
-        extensions GCC 8 lacks, unless board_build.gcc_version asks for WCH's."""
+        the host has one, except on a GCC 8 only host where GCC 8 cannot build
+        the chip and framework (see gcc8_only_hosts), unless
+        board_build.gcc_version asks for WCH's toolchain."""
         if option:
             toolchain = str(option).lower()
         elif sys_type not in Ch32vPlatform.riscv_toolchain:
             toolchain = "xpack"
         elif (sys_type in Ch32vPlatform.gcc8_only_hosts and not gcc_version
-                and "_z" in str(march).lower()):
+                and Ch32vPlatform.gcc8_unsupported(march, mcu, frameworks)):
             toolchain = "xpack"
         else:
             toolchain = "wch"
@@ -190,11 +204,12 @@ class Ch32vPlatform(PlatformBase):
         # the default branch. "board_build.gcc_version = 12" in platformio.ini
         # selects another version, e.g. if a project does not build with GCC 15.
         board = variables.get("board")
-        march = variables.get("board_build.march") or (
-            self.board_config(board).get("build.march", "") if board else "")
+        board_cfg = self.board_config(board) if board else {}
+        march = variables.get("board_build.march") or board_cfg.get("build.march", "")
+        mcu = variables.get("board_build.mcu") or board_cfg.get("build.mcu", "")
         toolchain = Ch32vPlatform.selected_toolchain(
             sys_type, variables.get("board_build.toolchain"), march,
-            variables.get("board_build.gcc_version"))
+            variables.get("board_build.gcc_version"), mcu, frameworks)
         if toolchain == "xpack":
             if sys_type not in Ch32vPlatform.xpack_toolchain:
                 sys.stderr.write("Error: there is no RISC-V toolchain for %s\n" % sys_type)
@@ -402,11 +417,12 @@ class Ch32vPlatform(PlatformBase):
         # upstream GDB (xPack toolchain) does not know WCH's "xw" disassembler
         # option, and the error would abort the init commands
         options = debug_config.env_options
-        march = options.get("board_build.march") or (
-            debug_config.board_config.get("build.march", "") if debug_config.board_config else "")
+        board_cfg = debug_config.board_config or {}
+        march = options.get("board_build.march") or board_cfg.get("build.march", "")
+        mcu = options.get("board_build.mcu") or board_cfg.get("build.mcu", "")
         if Ch32vPlatform.selected_toolchain(
                 util.get_systype(), options.get("board_build.toolchain"), march,
-                options.get("board_build.gcc_version")) == "xpack":
+                options.get("board_build.gcc_version"), mcu, options.get("framework", [])) == "xpack":
             settings = dict(debug_config.tool_settings)
             settings["init_cmds"] = [
                 cmd for cmd in settings.get("init_cmds", []) if cmd != "set disassembler-options xw"]

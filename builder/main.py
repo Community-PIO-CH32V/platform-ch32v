@@ -36,7 +36,8 @@ chip_name = str(board_config.get("build.mcu", "")).lower()
 # GCC 12.2, 1.150200.x GCC 15.2.
 toolchain = platform.selected_toolchain(
     util.get_systype(), board_config.get("build.toolchain", ""),
-    board_config.get("build.march", ""), board_config.get("build.gcc_version", ""))
+    board_config.get("build.march", ""), board_config.get("build.gcc_version", ""),
+    board_config.get("build.mcu", ""), env.get("PIOFRAMEWORK", []))
 toolchain_package = "toolchain-riscv-xpack" if toolchain == "xpack" else "toolchain-riscv"
 gcc_major = int(platform.get_package_version(toolchain_package).split(".")[1]) // 10000
 if toolchain == "xpack":
