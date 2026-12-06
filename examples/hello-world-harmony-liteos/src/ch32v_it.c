@@ -2,12 +2,9 @@
 #include "los_interrupt.h"
 
 #if !defined(CH58x)
-void NMI_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void HardFault_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 
-void NMI_Handler(void)
+INT_STACK_IRQ_HANDLER(NMI_Handler)
 {
-    GET_INT_SP();
     HalIntEnter();
     while(1)
     {
@@ -15,13 +12,11 @@ void NMI_Handler(void)
     }
 
     HalIntExit();
-    FREE_INT_SP();
 }
 
-void HardFault_Handler(void)
+INT_STACK_IRQ_HANDLER(HardFault_Handler)
 {
 
-  GET_INT_SP();
   HalIntEnter();
 
   printf("mcause:%08x\r\n", (unsigned) __get_MCAUSE());
@@ -32,6 +27,5 @@ void HardFault_Handler(void)
   {
   }
   HalIntExit();
-  FREE_INT_SP();
 }
 #endif

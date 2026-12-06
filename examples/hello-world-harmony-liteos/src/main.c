@@ -189,15 +189,12 @@ LITE_OS_SEC_TEXT_INIT int main(void)
 /* EXTI line 0 shares the EXTI7_0 vector on these series */
 #define EXTI0_IRQHandler EXTI7_0_IRQHandler
 #endif
-void EXTI0_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void EXTI0_IRQHandler(void)
+INT_STACK_IRQ_HANDLER(EXTI0_IRQHandler)
 {
-    /* 中断栈使用的是原来调用main设置的值，将中断栈和线程栈分开，这样线程跳中断，中断函数如果嵌套深度较大，不至于
-     * 线程栈被压满溢出，但是采用当前方式，线程进中断时，编译器保存到的16个caller寄存器任然压入线程栈，如果需要希
-     * 望caller寄存器压入中断栈，则中断函数的入口和出口需要使用汇编，中间调用用户中断处理函数即可，详见los_exc.S
-     * 中的ipq_entry例子
-     *  */
-    GET_INT_SP();
+    /* Runs on the interrupt stack, which is separate from the task stacks, so a
+     * deeply nested handler cannot overflow a task's stack. The caller-saved
+     * registers are saved on the interrupt stack too (INT_STACK_IRQ_HANDLER,
+     * like ipq_entry in LiteOS's los_exc.S). */
     HalIntEnter();
     if (EXTI_GetITStatus(EXTI_Line0) != RESET)
     {
@@ -208,5 +205,4 @@ void EXTI0_IRQHandler(void)
         EXTI_ClearITPendingBit(EXTI_Line0); /* Clear Flag */
     }
     HalIntExit();
-    FREE_INT_SP();
 }
