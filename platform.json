@@ -93,7 +93,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/21e48a07393b55227ff55f8385624e066d5be5d5.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/76d4c110f5f6f3b314a303156ba3dc86e06d7a76.zip"
     },
     "framework-wch-harmony-liteos": {
       "type": "framework",
@@ -105,13 +105,13 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-rtthread/archive/1c9950588deb7fadd858e6bb6cb8527ca6814d86.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-rtthread/archive/29cfa00a28230afaa143e3ebf193046dc15261db.zip"
     },
     "framework-wch-tencentos": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-tencentos/archive/1059ace336c23d7d257417fbb26a1ad45e2a8507.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-tencentos/archive/9a28e573e7ef89f41dc1bd72a0ea99b1eb4fd620.zip"
     },
     "framework-arduinoch32v003": {
       "type": "framework",
