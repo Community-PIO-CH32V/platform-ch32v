@@ -20,7 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macos-latest is Apple Silicon; macos-15-intel covers Intel Macs (WCH's GCC 8 or xPack, see README)
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
         group:
           - name: noneos-1
             cache: noneos
