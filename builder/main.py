@@ -34,7 +34,10 @@ chip_name = str(board_config.get("build.mcu", "")).lower()
 # The toolchain's executables are named after its GCC version. The package
 # version encodes it in the second field: 1.80300.x is GCC 8.3, 1.120200.x
 # GCC 12.2, 1.150200.x GCC 15.2.
-toolchain = platform.selected_toolchain(util.get_systype(), board_config.get("build.toolchain", ""))
+toolchain = platform.selected_toolchain(
+    util.get_systype(), board_config.get("build.toolchain", ""),
+    board_config.get("build.march", ""), board_config.get("build.gcc_version", ""),
+    board_config.get("build.mcu", ""), env.get("PIOFRAMEWORK", []))
 toolchain_package = "toolchain-riscv-xpack" if toolchain == "xpack" else "toolchain-riscv"
 gcc_major = int(platform.get_package_version(toolchain_package).split(".")[1]) // 10000
 if toolchain == "xpack":
