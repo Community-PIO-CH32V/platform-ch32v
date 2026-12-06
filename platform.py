@@ -342,10 +342,17 @@ class Ch32vPlatform(PlatformBase):
             # compatible with only WCH's gdb version, decodes code generated with "xw" correctly
             "set disassembler-options xw",
             "set remotetimeout unlimited",
+            # GDB writes breakpoints to the target when they are set, not at every
+            # resume (fewer flash rewrites, e.g. with the two cores of the H41x)
             "set breakpoint always-inserted on",
             "target extended-remote $DEBUG_PORT",
-            "$INIT_BREAK",
+            # Load first, then reset, then set debug_init_break: a breakpoint set
+            # before "load" is written into flash at once (always-inserted) and
+            # the load overwrites it, so the session never stopped there (#130).
+            # The reset also starts a session without upload from the beginning.
             "$LOAD_CMDS",
+            "pio_reset_halt_target",
+            "$INIT_BREAK",
         ]
         for tool in tools:
             if tool in debug["tools"]:
