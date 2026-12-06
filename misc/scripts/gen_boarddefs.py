@@ -444,6 +444,10 @@ class OpenWCHVariant:
     extra_macros: Optional[str] = None
     # linker script in the core's system/<series>/SRC/Ld/, if not Link.ld
     ldscript: Optional[str] = None
+    # make this core the board's default Arduino core. False for chips that
+    # only borrow the variant of a bigger package of the same chip, whose
+    # default stays the core that has a proper variant for them.
+    default_core: bool = True
 known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v003f4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h"),
     OpenWCHVariant("ch32v103r8t6", "CH32V10x/CH32V103R8T6", "variant_CH32V103R8T6.h", "-DCH32V10x_3V3"),
@@ -459,7 +463,14 @@ known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32x035g8u", "CH32X035/CH32X035G8U", "variant_CH32X035G8U.h"),
     OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
     OpenWCHVariant("ch32v006k8", "CH32VM00X/CH32V006K8", "variant_CH32V006K8.h"),
+    # No variant of their own in the openwch core: the variant of the same chip
+    # in a bigger package. Only the pins of the smaller package can be used.
+    OpenWCHVariant("ch32v003a4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h", default_core=False),
+    OpenWCHVariant("ch32v003j4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h", default_core=False),
+    OpenWCHVariant("ch32v307rct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
+    OpenWCHVariant("ch32v307wcu6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
 ]
+
 
 def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info:ChipInfo, board_name: str):
     chip_l = info.name.lower()
@@ -473,7 +484,8 @@ def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, An
     matching_variant = matching_variants[0]
     if "arduino" not in base_json["frameworks"]:
         base_json["frameworks"].append("arduino")
-    base_json["build"]["core"] = "openwch"
+    if matching_variant.default_core or "core" not in base_json["build"]:
+        base_json["build"]["core"] = "openwch"
     if "build.arduino" in patch_info and "openwch" in patch_info["build.arduino"]:
         print("Info: Not overriding already set OpenWCH settings")
         return
