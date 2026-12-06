@@ -135,7 +135,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino-core-uiap-hid.git#057caf71ddf4cc03f2812bf9ada22107f9d23cee"
+      "version": "https://github.com/Community-PIO-CH32V/arduino-core-uiap-hid.git#8db7a3f45542efb1fc5ac401df1450d227ba160b"
     },
     "framework-arduinoch32h4": {
       "type": "framework",
