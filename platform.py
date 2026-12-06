@@ -183,6 +183,20 @@ class Ch32vPlatform(PlatformBase):
         "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-mac_x64",
         "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-mac_arm64"
     }
+    # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
+    # tool-wchisp in the same way as wlink above. The binaries come from
+    # https://github.com/Community-PIO-CH32V/wchisp (release
+    # v0.3.0-f51b1ce.1: upstream ch32-rs/wchisp f51b1ce of 2026-11-15, with
+    # CH570/CH572 and CH32H417 support, plus an Intel macOS build); upstream
+    # has no release after v0.3.0 (2024-10).
+    wchisp_tool = {
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-windows",
+        # No Windows x86, ARM64 or ARM32 builds.
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux",
+        "linux_aarch64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux_arm64",
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_arm64"
+    }
 
     def get_boards(self, id_=None):
         result = super().get_boards(id_)
@@ -249,6 +263,8 @@ class Ch32vPlatform(PlatformBase):
         default_protocol = board_config.get("upload.protocol") or ""
         if variables.get("upload_protocol", default_protocol) == "isp":
             self.packages["tool-wchisp"]["optional"] = False
+            if sys_type in Ch32vPlatform.wchisp_tool:
+                self.packages["tool-wchisp"]["version"] = Ch32vPlatform.wchisp_tool[sys_type]
         if variables.get("upload_protocol", default_protocol) == "minichlink" or "ch32fun" in frameworks or "ch32v003fun" in frameworks or len(frameworks) == 0:
             self.packages["tool-minichlink"]["optional"] = False
             self.packages["tool-minichlink"]["version"] = Ch32vPlatform.minichlink_tool[sys_type]
