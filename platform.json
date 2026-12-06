@@ -180,7 +180,7 @@
     "tool-wchisp": {
       "type": "uploader",
       "owner": "community-ch32v",
-      "version": "~0.23.240914",
+      "version": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-windows",
       "optional": true
     },
     "tool-minichlink": {
