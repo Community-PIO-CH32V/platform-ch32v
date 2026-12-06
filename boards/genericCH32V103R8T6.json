@@ -1,6 +1,10 @@
 {
   "build": {
     "arduino": {
+      "ch32-community": {
+        "variant": "CH32V10x/CH32V103R8T6",
+        "variant_h": "variant_CH32V103R8T6.h"
+      },
       "openwch": {
         "variant": "CH32V10x/CH32V103R8T6",
         "variant_h": "variant_CH32V103R8T6.h"

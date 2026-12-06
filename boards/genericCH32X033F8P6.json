@@ -1,6 +1,13 @@
 {
   "build": {
+    "arduino": {
+      "ch32-community": {
+        "variant": "CH32X035/CH32X033F8P",
+        "variant_h": "variant_CH32X033F8P.h"
+      }
+    },
     "clock_source": "hsi+pll",
+    "core": "ch32-community",
     "extra_flags": "-DCH32X033F8 -DCH32X03X -DCH32X03x -DCH32X033",
     "f_cpu": "48000000L",
     "hwids": [
@@ -29,7 +36,8 @@
     "rt-thread",
     "tencent-os",
     "ch32fun",
-    "ch32v003fun"
+    "ch32v003fun",
+    "arduino"
   ],
   "name": "Generic CH32X033F8P6",
   "upload": {

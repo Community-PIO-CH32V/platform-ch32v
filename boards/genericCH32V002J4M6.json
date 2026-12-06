@@ -1,6 +1,14 @@
 {
   "build": {
+    "arduino": {
+      "ch32-community": {
+        "ldscript": "LinkV002.ld",
+        "variant": "CH32VM00X/CH32V002J4",
+        "variant_h": "variant_CH32V002J4.h"
+      }
+    },
     "clock_source": "hsi+pll",
+    "core": "ch32-community",
     "extra_flags": "-DCH32V002J4 -DCH32V00Xx -DCH32VM00X -DCH32V002",
     "f_cpu": "48000000L",
     "hwids": [
@@ -25,7 +33,8 @@
   "frameworks": [
     "noneos-sdk",
     "ch32fun",
-    "ch32v003fun"
+    "ch32v003fun",
+    "arduino"
   ],
   "name": "Generic CH32V002J4M6",
   "upload": {
