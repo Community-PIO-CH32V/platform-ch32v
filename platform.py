@@ -20,7 +20,8 @@ from platformio import util
 IS_WINDOWS = sys.platform.startswith("win")
 
 class Ch32vPlatform(PlatformBase):
-    # ToDo: There's not toolchain for Linux ARM yet.
+    # WCH's toolchain (from MounRiver Studio); hosts without one use the xPack
+    # toolchain below.
     riscv_toolchain = {
         # Windows
         "windows_amd64": "https://github.com/Community-PIO-CH32V/toolchain-riscv-windows.git",
@@ -39,6 +40,32 @@ class Ch32vPlatform(PlatformBase):
     # Branch of the toolchain repositories for each GCC version (WCH's GCC 8 is
     # the default branch)
     gcc_branches = {"8": "", "12": "#gcc12", "15": "#gcc15"}
+    # The open-source xPack GNU RISC-V Embedded GCC (upstream GCC, triple
+    # riscv-none-elf), selected with "board_build.toolchain = xpack". It has
+    # builds for every host, but not WCH's "xw" extension: the builder takes
+    # "xw" out of -march and maps interrupt("WCH-Interrupt-fast") to a standard
+    # interrupt handler.
+    # The packages are xPack's release archives with a package.json added,
+    # see https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack. They
+    # are named toolchain-riscv-xpack: WCH's toolchain is toolchain-riscv, and
+    # a core keeps one package per name, so with a shared name every switch
+    # between the two would download the other one again.
+    xpack_toolchain = {
+        sys_type: "https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack/releases/download/"
+                  "v15.2.0-1/toolchain-riscv-xpack-%s-1.150200.1.tar.gz" % sys_type
+        for sys_type in ("windows_amd64", "linux_x86_64", "linux_aarch64", "darwin_x86_64", "darwin_arm64")
+    }
+
+    @staticmethod
+    def selected_toolchain(sys_type: str, option) -> str:
+        """'wch' or 'xpack': board_build.toolchain, else WCH's if the host has one."""
+        toolchain = str(option or (
+            "wch" if sys_type in Ch32vPlatform.riscv_toolchain else "xpack")).lower()
+        if toolchain not in ("wch", "xpack"):
+            sys.stderr.write("Error: board_build.toolchain = %s is not one of wch, xpack\n" % toolchain)
+            sys.exit(1)
+        return toolchain
+
     # GCC version used when platformio.ini sets no board_build.gcc_version.
     # GCC 15 comes from MounRiver Studio, which has no build for Intel Macs
     # (and GCC 12 had none either).
@@ -145,16 +172,29 @@ class Ch32vPlatform(PlatformBase):
         # The GCC version is the branch of the toolchain repository; GCC 8 is
         # the default branch. "board_build.gcc_version = 12" in platformio.ini
         # selects another version, e.g. if a project does not build with GCC 15.
-        gcc_version = str(variables.get(
-            "board_build.gcc_version",
-            Ch32vPlatform.default_gcc_version.get(sys_type, "8")))
-        if gcc_version not in Ch32vPlatform.gcc_branches:
+        toolchain = Ch32vPlatform.selected_toolchain(sys_type, variables.get("board_build.toolchain"))
+        if toolchain == "xpack":
+            if sys_type not in Ch32vPlatform.xpack_toolchain:
+                sys.stderr.write("Error: there is no RISC-V toolchain for %s\n" % sys_type)
+                sys.exit(1)
+            self.packages["toolchain-riscv-xpack"]["version"] = Ch32vPlatform.xpack_toolchain[sys_type]
+            self.packages["toolchain-riscv-xpack"]["optional"] = False
+            self.packages["toolchain-riscv"]["optional"] = True
+        elif sys_type not in Ch32vPlatform.riscv_toolchain:
             sys.stderr.write(
-                "Error: board_build.gcc_version = %s is not one of %s\n"
-                % (gcc_version, ", ".join(Ch32vPlatform.gcc_branches)))
+                "Error: WCH has no toolchain for %s, use board_build.toolchain = xpack\n" % sys_type)
             sys.exit(1)
-        gcc_branch = Ch32vPlatform.gcc_branches[gcc_version]
-        self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
+        else:
+            gcc_version = str(variables.get(
+                "board_build.gcc_version",
+                Ch32vPlatform.default_gcc_version.get(sys_type, "8")))
+            if gcc_version not in Ch32vPlatform.gcc_branches:
+                sys.stderr.write(
+                    "Error: board_build.gcc_version = %s is not one of %s\n"
+                    % (gcc_version, ", ".join(Ch32vPlatform.gcc_branches)))
+                sys.exit(1)
+            gcc_branch = Ch32vPlatform.gcc_branches[gcc_version]
+            self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
         # WCH's OpenOCD, one commit of its OS branch (other systems keep the
         # registry version from platform.json)
         if sys_type in Ch32vPlatform.openocd_tool:
@@ -337,6 +377,14 @@ class Ch32vPlatform(PlatformBase):
         return board
 
     def configure_debug_session(self, debug_config):
+        # upstream GDB (xPack toolchain) does not know WCH's "xw" disassembler
+        # option, and the error would abort the init commands
+        if Ch32vPlatform.selected_toolchain(
+                util.get_systype(), debug_config.env_options.get("board_build.toolchain")) == "xpack":
+            settings = dict(debug_config.tool_settings)
+            settings["init_cmds"] = [
+                cmd for cmd in settings.get("init_cmds", []) if cmd != "set disassembler-options xw"]
+            debug_config.tool_settings = settings
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(

@@ -16,6 +16,7 @@ import sys
 import os
 from typing import List
 
+from platformio import util
 from SCons.Script import (
     ARGUMENTS,
     COMMAND_LINE_TARGETS,
@@ -33,8 +34,13 @@ chip_name = str(board_config.get("build.mcu", "")).lower()
 # The toolchain's executables are named after its GCC version. The package
 # version encodes it in the second field: 1.80300.x is GCC 8.3, 1.120200.x
 # GCC 12.2, 1.150200.x GCC 15.2.
-gcc_major = int(platform.get_package_version("toolchain-riscv").split(".")[1]) // 10000
-if gcc_major >= 15:
+toolchain = platform.selected_toolchain(util.get_systype(), board_config.get("build.toolchain", ""))
+toolchain_package = "toolchain-riscv-xpack" if toolchain == "xpack" else "toolchain-riscv"
+gcc_major = int(platform.get_package_version(toolchain_package).split(".")[1]) // 10000
+if toolchain == "xpack":
+    # upstream GCC (xPack), see platform.py
+    compiler_triple = "riscv-none-elf"
+elif gcc_major >= 15:
     compiler_triple = "riscv32-wch-elf"
 elif gcc_major >= 12:
     compiler_triple = "riscv-wch-elf"
@@ -42,6 +48,7 @@ else:
     compiler_triple = "riscv-none-embed"
 env.Replace(
     GCC_MAJOR=gcc_major,
+    WCH_TOOLCHAIN=toolchain == "wch",
     AR="%s-gcc-ar" % compiler_triple,
     AS="%s-as" % compiler_triple,
     CC="%s-gcc" % compiler_triple,
@@ -60,6 +67,34 @@ env.Replace(
     SIZEPRINTCMD="$SIZETOOL --format=berkeley $SOURCES",
     PROGSUFFIX=".elf",
 )
+
+if toolchain == "xpack":
+    # Upstream GCC has no WCH "xw" extension and needs the CSR and fence.i
+    # instructions as extensions of their own (zicsr, zifencei). The board's
+    # march is changed itself, because the Arduino cores read it from there.
+    march = str(board_config.get("build.march", ""))
+    base, *extensions = march.split("_")
+    if base.endswith("xw"):
+        base = base[:-2]
+    extensions = [e for e in extensions if e and e != "xw"]
+    extensions = ["zicsr", "zifencei"] + [e for e in extensions if e not in ("zicsr", "zifencei")]
+    board_config.update("build.march", "_".join([base] + extensions))
+    env.Append(
+        # interrupt("WCH-Interrupt-fast") -> interrupt, see the header
+        CCFLAGS=["-include", os.path.join(platform.get_dir(), "builder", "compat", "xpack_compat.h")],
+        # WCH's GCC reports a missing declaration as a warning, upstream GCC
+        # (since 14) as an error
+        CFLAGS=["-Wno-error=implicit-function-declaration"],
+        # -lprintf is WCH's small printf in WCH's toolchain; an empty library
+        # here, so newlib's printf is used
+        LIBPATH=[os.path.join("$BUILD_DIR", "xpack-lib")],
+    )
+    # written here rather than kept in git, where a checkout with
+    # core.autocrlf would turn the archive header into "!<arch>\r\n"
+    lib_dir = env.subst(os.path.join("$BUILD_DIR", "xpack-lib"))
+    os.makedirs(lib_dir, exist_ok=True)
+    with open(os.path.join(lib_dir, "libprintf.a"), "wb") as f:
+        f.write(b"!<arch>\n")
 
 # Allow user to override via pre:script
 if env.get("PROGNAME", "program") == "program":
@@ -117,8 +152,8 @@ else:
             env.VerboseAction(" ".join([
                     "$OBJDUMP",
                     opt,
-                    "-M", # disassemble compressed instructions correctly
-                    "xw",
+                    # disassemble WCH's compressed instructions correctly
+                    "-M xw" if toolchain == "wch" else "",
                     "-d",
                     '"%s"' % "$BUILD_DIR/${PROGNAME}.elf",
                     ">",

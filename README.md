@@ -135,6 +135,22 @@ board_build.gcc_version = 12  ; 8, 12 or 15
 
 Intel Macs use GCC 8, the only WCH toolchain built for them. With GCC 15, C++ exceptions do not work: WCH built its `libstdc++` without unwind tables, so every `throw` ends in `std::terminate`.
 
+### Open-source toolchain (xPack)
+
+The [xPack GNU RISC-V Embedded GCC](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) 15.2.0 (upstream GCC, tool prefix `riscv-none-elf-`) can be used instead of WCH's:
+
+```ini
+[env:my_board]
+board_build.toolchain = xpack  ; wch (default) or xpack
+```
+
+It has builds for Windows x64, Linux x86_64 and ARM64, and Intel and Apple Silicon Macs; on Linux ARM64, which has no WCH toolchain, it is the default. It is installed as its own package, `toolchain-riscv-xpack` (xPack's archives, see [toolchain-riscv-xpack](https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack)), next to WCH's `toolchain-riscv`, so projects using either can share one PlatformIO installation. Upstream GCC does not know WCH's extensions, so the platform adapts the build:
+
+- `xw` (WCH's extra compressed instructions) is removed from `-march`, so the code is slightly larger.
+- `__attribute__((interrupt("WCH-Interrupt-fast")))` becomes the standard `interrupt` attribute: the handler saves the registers it uses itself, even where the chip's hardware stacking (HPE) already did. This costs up to about 70 bytes and some cycles per handler (an Arduino sketch on a CH32V307 grows by 2 KB), but is correct; upstream GCC would otherwise drop the attribute and the handler would return with `ret` instead of `mret`.
+- WCH's `mcpy` instruction (used by the SDK's `__MCPY()`) is emitted as an assembler macro with the same encoding.
+- `printf` is newlib's (WCH's toolchain has a smaller one in `libprintf`), and `<stdint.h>` is included in every file, as WCH's `<stdio.h>` effectively does.
+
 # Media Supported Development Boards
 
 ![ch32v307 evt board](docs/ch307_evt.jpg)
