@@ -192,11 +192,12 @@ elif upload_protocol == "minichlink":
     flash_start = board_config.get("upload.offset_address", "flash")
     env.Replace(
         UPLOADER="minichlink",
-        # The board's minichlink_flags, then the project's upload_flags, go
-        # before -w: e.g. "-c 0x1209b803" reaches the USB HID bootloader of the
-        # UIAPduino Pro Micro CH32V003. Also used by the other minichlink
-        # targets (erase, SDI printf, ...).
-        UPLOADERFLAGS=list(board_config.get("upload.minichlink_flags", [])) + env.get("UPLOAD_FLAGS", []),
+        # The board's minichlink_flags go before -w: e.g. "-c 0x1209b803"
+        # reaches the USB HID bootloader of the UIAPduino Pro Micro CH32V003.
+        # Also used by the other minichlink targets (erase, SDI printf, ...).
+        # PlatformIO itself puts the project's upload_flags in front of
+        # UPLOADERFLAGS, so they must not be added here as well.
+        UPLOADERFLAGS=list(board_config.get("upload.minichlink_flags", [])),
         UPLOADERPOSTFLAGS="%s -b" % str(flash_start), # address, (re)boot from halt
         UPLOADCMD="$UPLOADER $UPLOADERFLAGS -w $SOURCE $UPLOADERPOSTFLAGS",
     )
@@ -260,7 +261,8 @@ elif upload_protocol == "espota":
     env.Replace(
         UPLOADER='"$PYTHONEXE" "%s"' % os.path.join(
             framework_dir, "tools", "espota.py"),
-        UPLOADERFLAGS=["-i", "$UPLOAD_PORT"] + env.get("UPLOAD_FLAGS", []),
+        # upload_flags are put in front by PlatformIO itself
+        UPLOADERFLAGS=["-i", "$UPLOAD_PORT"],
     )
     upload_target = target_bin
     upload_actions = [_ota_upload]

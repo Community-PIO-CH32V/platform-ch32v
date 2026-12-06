@@ -46,7 +46,9 @@
     "maximum_size": 16384,
     "minichlink_flags": [
       "-c",
-      "0x1209b803"
+      "0x1209b803",
+      "-W",
+      "60"
     ],
     "protocol": "minichlink",
     "protocols": [
