@@ -384,9 +384,12 @@ known_boards: List[KnownBoard] = [
                     # which minichlink reaches with -c 0x1209b803. It only stays
                     # in the bootloader when reset is held while plugging in
                     # (release it afterwards); a plain power-up runs the
-                    # firmware. A WCH-LinkE still works with upload_protocol = wch-link.
+                    # firmware. -W 60: if neither the bootloader nor a sketch
+                    # that can reboot into it is found, minichlink asks to
+                    # re-plug the board with the button held and waits 60 s.
+                    # A WCH-LinkE still works with upload_protocol = wch-link.
                     "upload.protocol": "minichlink",
-                    "upload.minichlink_flags": ["-c", "0x1209b803"],
+                    "upload.minichlink_flags": ["-c", "0x1209b803", "-W", "60"],
                     "build.hwids": [["0x1209", "0xB803"], ["0x1A86", "0x8010"]],
                     "build.arduino": {
                         "openwch": {
