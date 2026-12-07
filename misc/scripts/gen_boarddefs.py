@@ -564,6 +564,28 @@ def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[s
         arduino["ch32-community"]["ldscript"] = matching_variant.ldscript
     patch_info["build.arduino"] = arduino
 
+# Zephyr (framework-zephyr, upstream Zephyr) boards for chips that are exactly
+# the chip of one of Zephyr's WCH boards: same package, flash and RAM. Zephyr's
+# board decides the console UART and the LED aliases; the clock source and the
+# flash size come from our board (builder/frameworks/zephyr.py). Other chips,
+# also of the same series, would need their own Zephyr board definition.
+#
+# The second value is the address Zephyr links the flash at. On the QingKe
+# V3A, V4C and V4F (CH32V103, V20x, V30x), Zephyr's startup jumps from the
+# reset vector to the flash alias at 0x08000000. On the V2A, V2C and V4B, the
+# flash is linked at 0, as with the other frameworks: breakpoints at the alias
+# are not hit on the CH32V003.
+ZEPHYR_BOARDS = {
+    "ch32v003f4p6": ("ch32v003evt", "0x00000000"),
+    "ch32v006k8u6": ("ch32v006evt", "0x00000000"),
+    "ch32v103c8t6": ("ch32v103evt", "0x08000000"),
+    "ch32v203c8t6": ("ch32v203c8t6evt", "0x08000000"),
+    "ch32v303vct6": ("ch32v303vct6_evt", "0x08000000"),
+    "ch32v305fbp6": ("ch32v305f_evt_r0", "0x08000000"),
+    "ch32v307vct6": ("ch32v307v_evt_r1", "0x08000000"),
+}
+
+
 def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_info: Optional[Dict[str, Any]] = None, addtl_extra_flags:List[str] = None, clock_soure: str = "hsi+pll"):
     # simplifies things later
     if patch_info is None:
@@ -649,10 +671,10 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         # wlink support for ch32x3x5 is not released yet (ch32-rs/wlink#127)
         base_json["upload"]["protocols"] = ["wch-link"]
         base_json["url"] = "https://www.wch-ic.com/products/CH32X315.html"
-    if board_name == "USB PDMon":
-        # experiment
+    if chip_l in ZEPHYR_BOARDS:
+        zephyr_board, flash_address = ZEPHYR_BOARDS[chip_l]
         base_json["frameworks"].append("zephyr")
-        base_json["build"]["zephyr"] = {"variant": "usb_pdmon"}
+        base_json["build"]["zephyr"] = {"variant": zephyr_board, "flash_address": flash_address}
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
     add_ch32community_arduino_info(base_json, patch_info, info)
     base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))

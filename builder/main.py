@@ -202,6 +202,13 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
     openocd_args.extend(
         debug_tools.get(upload_protocol).get("server").get("arguments", [])
     )
+    # On some chips, Zephyr links the flash at its alias 0x08000000. WCH's
+    # OpenOCD programs the flash at 0 and takes a write to the alias for a
+    # plain memory write (nothing is programmed, verify fails), unless it is
+    # told the address.
+    zephyr_flash_address = board_config.get("build.zephyr.flash_address", "0x00000000")
+    if "zephyr" in frameworks and int(zephyr_flash_address, 16) != 0:
+        openocd_args.extend(["-c", "wlink_set_address %s" % zephyr_flash_address])
     openocd_args.extend(
         [
             "-c", "init",

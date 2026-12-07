@@ -17,7 +17,7 @@ $ pio run
 $ pio run --target upload
 
 # Upload firmware for the specific environment
-$ pio run -e usb_pdmon_ch32x035g8u6 --target upload
+$ pio run -e ch32v003f4p6_evt_r0 --target upload
 
 # Clean build files
 $ pio run --target clean

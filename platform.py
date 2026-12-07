@@ -455,6 +455,13 @@ class Ch32vPlatform(PlatformBase):
             settings["init_cmds"] = [
                 cmd for cmd in settings.get("init_cmds", []) if cmd != "set disassembler-options xw"]
             debug_config.tool_settings = settings
+        # Zephyr's flash at the alias 0x08000000: GDB's "load" only programs it
+        # when WCH's OpenOCD knows that address (see builder/main.py)
+        zephyr_flash_address = board_cfg.get("build.zephyr.flash_address", "0x00000000")
+        if ("zephyr" in options.get("framework", []) and int(zephyr_flash_address, 16) != 0
+                and "openocd" in (debug_config.server or {}).get("executable", "")):
+            debug_config.server["arguments"].extend(
+                ["-c", "wlink_set_address %s" % zephyr_flash_address])
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(

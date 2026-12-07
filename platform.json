@@ -159,7 +159,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-zephyr.git"
+      "version": "~3.40500.0"
     },
     "toolchain-riscv": {
       "type": "toolchain",
@@ -198,7 +198,7 @@
     "tool-cmake": {
       "optional": true,
       "owner": "platformio",
-      "version": "~3.21.0"
+      "version": "~3.30.0"
     },
     "tool-dtc": {
       "optional": true,
