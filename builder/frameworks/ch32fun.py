@@ -58,7 +58,6 @@ env.Append(
         "-std=gnu11"
     ],
     CCFLAGS=[
-        "-flto",
         "-static-libgcc",
         # Problem: When we disable the stdlib and don't link in any libc, we break compilation with the MounRiver RISC-V compiler.
         # "undefined reference to `__riscv_save_0'""
@@ -67,11 +66,23 @@ env.Append(
         "-nostdlib"
     ],
     LINKFLAGS=[
-        "-flto",
         "-static-libgcc",
         "-nostdlib"
     ]
 )
+
+# Link-time optimization, as in ch32fun's Makefile, but not in debug builds.
+# With LTO, the linker makes every global variable that no other object file
+# references a local symbol, and the symbol table has no FILE entries for
+# the sources any more. GDB's debug info is still complete (hovering over a
+# variable shows it), but the VS Code debugger lists its "Global" and
+# "Static" variables from the symbol table (objdump --syms): global objects,
+# and local objects grouped under the FILE symbol of the current source. So
+# with LTO both lists stay empty (#158).
+# board_build.use_lto = yes / no overrides this ("yes" is applied in _bare.py).
+use_lto = str(board.get("build.use_lto", "")).lower()
+if use_lto == "" and "debug" not in env.GetBuildType():
+    env.Append(CCFLAGS=["-flto"], LINKFLAGS=["-flto"])
 
 # same logic as in makefile: For ch32v003, use given libgcc
 if chip_name.startswith("ch32v003"):
