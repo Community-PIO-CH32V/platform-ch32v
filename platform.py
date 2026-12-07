@@ -217,6 +217,15 @@ class Ch32vPlatform(PlatformBase):
         # The GCC version is the branch of the toolchain repository; GCC 8 is
         # the default branch. "board_build.gcc_version = 12" in platformio.ini
         # selects another version, e.g. if a project does not build with GCC 15.
+        # WCH's OpenOCD, one commit of its OS branch (other systems keep the
+        # registry version from platform.json). This must come before the
+        # first board_config() call: the board manifest is cached with its
+        # debug tools, whose OpenOCD paths (-s .../bin, -s .../scripts) are
+        # looked up with the package version set here. With the registry
+        # version, the installed OpenOCD is not found, the paths come out
+        # relative, and uploads fail with "Can't find wch-riscv.cfg".
+        if sys_type in Ch32vPlatform.openocd_tool:
+            self.packages["tool-openocd-riscv-wch"]["version"] = Ch32vPlatform.openocd_tool[sys_type]
         board = variables.get("board")
         board_cfg = self.board_config(board) if board else {}
         march = variables.get("board_build.march") or board_cfg.get("build.march", "")
@@ -246,10 +255,6 @@ class Ch32vPlatform(PlatformBase):
                 sys.exit(1)
             gcc_branch = Ch32vPlatform.gcc_branches[gcc_version]
             self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
-        # WCH's OpenOCD, one commit of its OS branch (other systems keep the
-        # registry version from platform.json)
-        if sys_type in Ch32vPlatform.openocd_tool:
-            self.packages["tool-openocd-riscv-wch"]["version"] = Ch32vPlatform.openocd_tool[sys_type]
         if not variables.get("board"):
             return super().configure_default_packages(variables, targets)
         # The FreeRTOS, Harmony LiteOS and RT-Thread package needs the 
