@@ -343,6 +343,16 @@ class Ch32vPlatform(PlatformBase):
         ]
         init_cmds = [
             "set mem inaccessible-by-default off",
+            # Frames name their source file by its base name ("main.c", not
+            # "src\main.c"). VS Code's PlatformIO debugger finds the "Static"
+            # variables of the current file in the symbol table, where GCC
+            # names each source by its base name only (the ELF FILE symbol),
+            # and compares that with the frame's file name exactly. With GDB's
+            # default (the path as passed to the compiler, relative to the
+            # project folder), the two never matched and the list stayed
+            # empty. Source paths for opening files come from "fullname",
+            # which this setting does not change.
+            "set filename-display basename",
             "set arch riscv:rv32",
             # compatible with only WCH's gdb version, decodes code generated with "xw" correctly
             "set disassembler-options xw",
