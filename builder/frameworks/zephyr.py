@@ -152,11 +152,37 @@ def unix_path(path):
 # a -D on the CMake command line takes precedence over that environment variable.
 cc = env.subst("$CC")
 cross_compile = os.path.join(os.path.dirname(env.WhereIs(cc)), cc[:-len("gcc")])
+
+# With the xPack toolchain, the toolchain-riscv package is not installed, and
+# the scripts would fail on os.path.join(None, ...) while building their
+# CROSS_COMPILE (which the -D above replaces). Answer that lookup with the
+# folder of the toolchain in use; env.PioPlatform() is the same object there.
+if not platform.get_package_dir("toolchain-riscv"):
+    _get_package_dir = platform.get_package_dir
+    _toolchain_dir = os.path.dirname(os.path.dirname(env.WhereIs(cc)))
+
+    def get_package_dir(name):
+        if name == "toolchain-riscv":
+            return _toolchain_dir
+        return _get_package_dir(name)
+
+    platform.get_package_dir = get_package_dir
 extra = [
     '-DCROSS_COMPILE="%s"' % unix_path(cross_compile),
     '-DEXTRA_ZEPHYR_MODULES="%s"' % unix_path(install_hal_wch()),
     '-DEXTRA_DTC_OVERLAY_FILE="%s"' % unix_path(board_overlay()),
 ]
+if not env.get("WCH_TOOLCHAIN"):
+    # xPack's GCC: Zephyr's own picolibc does not compile against xPack's
+    # newlib headers (conflicting strerror_r, missing ecvt_r). Use the
+    # toolchain's newlib (nano) instead; Zephyr finds it through the
+    # toolchain path. On Intel Macs, Zephyr always uses xPack (platform.py).
+    extra += [
+        '-DCROSS_COMPILE_TOOLCHAIN_PATH="%s"' % unix_path(
+            os.path.dirname(os.path.dirname(env.WhereIs(cc)))),
+        "-DCONFIG_NEWLIB_LIBC=y",
+        "-DCONFIG_NEWLIB_LIBC_NANO=y",
+    ]
 if board.get("build.zephyr.cmake_extra_args", ""):
     extra.insert(0, board.get("build.zephyr.cmake_extra_args"))
 extra = " ".join(extra)

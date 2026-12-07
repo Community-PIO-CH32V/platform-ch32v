@@ -75,7 +75,10 @@ class Ch32vPlatform(PlatformBase):
             frameworks = [f.strip() for f in frameworks.split(",")]
         return ("_z" in str(march).lower()
                 or str(mcu).lower().startswith("ch32v4")
-                or "arduino" in (frameworks or ()))
+                or "arduino" in (frameworks or ())
+                # Zephyr always adds "_zicsr_zifencei" to -march, which GCC 8
+                # does not know ("unsupported ISA substring")
+                or "zephyr" in (frameworks or ()))
 
     @staticmethod
     def selected_toolchain(sys_type: str, option, march="", gcc_version="", mcu="", frameworks=()) -> str:
