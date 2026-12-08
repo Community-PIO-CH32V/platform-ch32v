@@ -477,12 +477,18 @@ class Ch32vPlatform(PlatformBase):
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
         # FreeRTOS: WCH's OpenOCD lists the tasks as threads, each with its
         # own registers and backtrace. Only for the single core configuration:
-        # wch-dual-core.cfg creates a target per core.
-        if ("freertos" in options.get("framework", [])
+        # wch-dual-core.cfg creates a target per core. board_debug.rtos selects
+        # OpenOCD's RTOS support ("none" switches it off).
+        rtos = str(options.get("board_debug.rtos") or board_cfg.get(
+            "debug.rtos", "FreeRTOS" if "freertos" in options.get("framework", []) else "none"))
+        if (rtos.lower() not in ("", "none")
                 and "openocd" in (debug_config.server or {}).get("executable", "")
                 and board_cfg.get("debug.openocd_config", "") == "wch-riscv.cfg"):
             debug_config.server["arguments"].extend(
-                ["-c", "wch_riscv.cpu.0 configure -rtos FreeRTOS"])
+                ["-c", "wch_riscv.cpu.0 configure -rtos %s" % rtos])
+        if (rtos.lower() == "freertos"
+                and "openocd" in (debug_config.server or {}).get("executable", "")
+                and board_cfg.get("debug.openocd_config", "") == "wch-riscv.cfg"):
             # After a reset, until the startup code clears the RAM, FreeRTOS's
             # task list holds what the previous firmware left there: with a
             # different firmware, OpenOCD followed garbage pointers, failed to
