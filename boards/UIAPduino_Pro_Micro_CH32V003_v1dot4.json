@@ -29,7 +29,11 @@
     "mcu": "ch32v003f4p6",
     "series": "ch32v003",
     "spl_series": "ch32v00x",
-    "variant": "CH32V003"
+    "variant": "CH32V003",
+    "zephyr": {
+      "flash_address": "0x00000000",
+      "variant": "ch32v003evt"
+    }
   },
   "debug": {
     "onboard_tools": [
@@ -42,7 +46,8 @@
     "noneos-sdk",
     "ch32fun",
     "ch32v003fun",
-    "arduino"
+    "arduino",
+    "zephyr"
   ],
   "name": "UIAPduino Pro Micro CH32V003 v1.4",
   "upload": {

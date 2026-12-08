@@ -25,7 +25,11 @@
     "mcu": "ch32v307vct6",
     "series": "ch32v307",
     "spl_series": "ch32v30x",
-    "variant": "ch32v307_evt"
+    "variant": "ch32v307_evt",
+    "zephyr": {
+      "flash_address": "0x08000000",
+      "variant": "ch32v307v_evt_r1"
+    }
   },
   "debug": {
     "onboard_tools": [
@@ -42,7 +46,8 @@
     "tencent-os",
     "ch32fun",
     "ch32v003fun",
-    "arduino"
+    "arduino",
+    "zephyr"
   ],
   "name": "Generic CH32V307VCT6",
   "upload": {

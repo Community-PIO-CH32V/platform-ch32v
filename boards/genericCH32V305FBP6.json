@@ -13,7 +13,11 @@
     "march": "rv32imacxw",
     "mcu": "ch32v305fbp6",
     "series": "ch32v305",
-    "spl_series": "ch32v30x"
+    "spl_series": "ch32v30x",
+    "zephyr": {
+      "flash_address": "0x08000000",
+      "variant": "ch32v305f_evt_r0"
+    }
   },
   "debug": {
     "onboard_tools": [
@@ -29,7 +33,8 @@
     "rt-thread",
     "tencent-os",
     "ch32fun",
-    "ch32v003fun"
+    "ch32v003fun",
+    "zephyr"
   ],
   "name": "Generic CH32V305FBP6",
   "upload": {
