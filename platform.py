@@ -500,6 +500,15 @@ class Ch32vPlatform(PlatformBase):
                         "   set var uxCurrentNumberOfTasks = 0",
                     ])
             settings["init_cmds"] = init_cmds
+            # While FreeRTOS has no current task (from the reset until the
+            # first xTaskCreate()), WCH's OpenOCD lists a "Current Execution"
+            # thread 1 but names thread 0 as the current one (qC). GDB then
+            # reports a thread "Remote target" that exits at once, and VS Code
+            # takes the program for ended: it no longer stops or pauses.
+            # (Upstream OpenOCD has fixed this.) So by default the session
+            # first stops once the tasks exist; a debug_init_break in
+            # platformio.ini still takes precedence.
+            settings["init_break"] = "tbreak vTaskStartScheduler"
             debug_config.tool_settings = settings
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
