@@ -475,6 +475,14 @@ class Ch32vPlatform(PlatformBase):
                 and "openocd" in (debug_config.server or {}).get("executable", "")):
             debug_config.server["arguments"].extend(
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
+        # FreeRTOS: WCH's OpenOCD lists the tasks as threads, each with its
+        # own registers and backtrace. Only for the single core configuration:
+        # wch-dual-core.cfg creates a target per core.
+        if ("freertos" in options.get("framework", [])
+                and "openocd" in (debug_config.server or {}).get("executable", "")
+                and board_cfg.get("debug.openocd_config", "") == "wch-riscv.cfg"):
+            debug_config.server["arguments"].extend(
+                ["-c", "wch_riscv.cpu.0 configure -rtos FreeRTOS"])
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(
