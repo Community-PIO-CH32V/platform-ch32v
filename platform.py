@@ -483,6 +483,24 @@ class Ch32vPlatform(PlatformBase):
                 and board_cfg.get("debug.openocd_config", "") == "wch-riscv.cfg"):
             debug_config.server["arguments"].extend(
                 ["-c", "wch_riscv.cpu.0 configure -rtos FreeRTOS"])
+            # After a reset, until the startup code clears the RAM, FreeRTOS's
+            # task list holds what the previous firmware left there: with a
+            # different firmware, OpenOCD followed garbage pointers, failed to
+            # read the task registers, and GDB took all threads (and the
+            # program) for exited, so the session could no longer stop. With
+            # no current task, OpenOCD shows just the CPU until the scheduler
+            # runs.
+            settings = dict(debug_config.tool_settings)
+            init_cmds = []
+            for cmd in settings.get("init_cmds", []):
+                init_cmds.append(cmd)
+                if cmd.strip() == "monitor reset halt":
+                    init_cmds.extend([
+                        "   set var pxCurrentTCB = 0",
+                        "   set var uxCurrentNumberOfTasks = 0",
+                    ])
+            settings["init_cmds"] = init_cmds
+            debug_config.tool_settings = settings
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(
