@@ -475,11 +475,62 @@ class Ch32vPlatform(PlatformBase):
                 and "openocd" in (debug_config.server or {}).get("executable", "")):
             debug_config.server["arguments"].extend(
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
+        self._configure_debug_rtos(debug_config)
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(
                     ["-c", "adapter speed %s" % debug_config.speed]
                 )
+
+    @staticmethod
+    def _configure_debug_rtos(debug_config):
+        """Thread awareness in WCH's OpenOCD: board_debug.rtos selects the RTOS
+        ("none" switches it off), FreeRTOS by default with framework =
+        freertos. Only for the single core configuration: wch-dual-core.cfg
+        creates a target per core."""
+        options = debug_config.env_options
+        board_cfg = debug_config.board_config or {}
+        default = "FreeRTOS" if "freertos" in options.get("framework", []) else "none"
+        rtos = str(options.get("board_debug.rtos") or board_cfg.get("debug.rtos", default))
+        if (rtos.lower() in ("", "none")
+                or "openocd" not in (debug_config.server or {}).get("executable", "")
+                or board_cfg.get("debug.openocd_config", "") != "wch-riscv.cfg"):
+            return
+        debug_config.server["arguments"].extend(
+            ["-c", "wch_riscv.cpu.0 configure -rtos %s" % rtos])
+        if rtos.lower() == "freertos":
+            debug_config.tool_settings = Ch32vPlatform._freertos_debug_settings(
+                debug_config.tool_settings)
+
+    @staticmethod
+    def _freertos_debug_settings(tool_settings):
+        """Work around the older FreeRTOS support of WCH's OpenOCD (upstream
+        OpenOCD has fixed both)."""
+        settings = dict(tool_settings)
+        # After a reset, until the startup code clears the RAM, FreeRTOS's task
+        # list holds what the previous firmware left there: with a different
+        # firmware, OpenOCD followed garbage pointers, failed to read the task
+        # registers, and GDB took all threads (and the program) for exited, so
+        # the session could no longer stop. With no current task, OpenOCD shows
+        # just the CPU until the scheduler runs.
+        init_cmds = []
+        for cmd in settings.get("init_cmds", []):
+            init_cmds.append(cmd)
+            if cmd.strip() == "monitor reset halt":
+                init_cmds.extend([
+                    "   set var pxCurrentTCB = 0",
+                    "   set var uxCurrentNumberOfTasks = 0",
+                ])
+        settings["init_cmds"] = init_cmds
+        # While FreeRTOS has no current task (from the reset until the first
+        # xTaskCreate()), WCH's OpenOCD lists a "Current Execution" thread 1
+        # but names thread 0 as the current one (qC). GDB then reports a thread
+        # "Remote target" that exits at once, and VS Code takes the program for
+        # ended: it no longer stops or pauses. So by default the session first
+        # stops once the tasks exist; a debug_init_break in platformio.ini
+        # still takes precedence.
+        settings["init_break"] = "tbreak vTaskStartScheduler"
+        return settings
 
     def generate_sample_code(self, config, environment):
         # Generate sample code for the environment and framework
