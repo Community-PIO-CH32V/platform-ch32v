@@ -564,6 +564,23 @@ def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[s
         arduino["ch32-community"]["ldscript"] = matching_variant.ldscript
     patch_info["build.arduino"] = arduino
 
+# Chips whose code flash and SRAM share one memory block, split by the option
+# bytes (USER[7:5], RM "User option bytes" / FLASH_OBR SRAM_CODE_MODE). Listed
+# by the WCH-Link's split mode 0 to 3 (wlink rom-ram-split), as
+# [flash, RAM] in KB. The upload and debug session set the mode that matches
+# board_upload.maximum_size / maximum_ram_size. The 110b mode of newer
+# CH32V30x lots (128 KB + 192 KB) cannot be set through the WCH-Link and is
+# not listed. CH32V305 and CH32V303CB/RB have no split; the CH32V4x7's
+# (one bit) is not supported yet.
+MEMORY_SPLITS = {
+    # CH32V303RC/VC, CH32V307RC/WC/VC, CH32V317
+    ("ch32v303rc", "ch32v303vc", "ch32v307", "ch32v317"):
+        [[192, 128], [224, 96], [256, 64], [288, 32]],
+    # CH32V20x_D8 (CH32V203RB) and CH32V20x_D8W (CH32V208)
+    ("ch32v203rb", "ch32v208"):
+        [[128, 64], [144, 48], [160, 32], [160, 32]],
+}
+
 # Zephyr (framework-zephyr, upstream Zephyr) boards for chips that are exactly
 # the chip of one of Zephyr's WCH boards: same package, flash and RAM. Zephyr's
 # board decides the console UART and the LED aliases; the clock source and the
@@ -647,6 +664,10 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
     # a framework the board lists, so list the old name too.
     if "ch32fun" in base_json["frameworks"]:
         base_json["frameworks"].append("ch32v003fun")
+    for prefixes, splits in MEMORY_SPLITS.items():
+        if chip_l.startswith(prefixes):
+            base_json["upload"]["memory_split"] = [
+                [flash_kb * 1024, ram_kb * 1024] for flash_kb, ram_kb in splits]
     # special case some framework support and overrides
     if chip_l.startswith("ch32v003"):
         base_json["frameworks"].append("arduino")

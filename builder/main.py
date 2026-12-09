@@ -321,6 +321,48 @@ else:
 env.AddPlatformTarget("upload", upload_target, upload_actions, "Upload")
 
 #
+# Flash/RAM split: on chips whose code flash and SRAM share one memory block
+# (CH32V303RC/VC, V307, V317, V203RB, V208), the option bytes decide how much
+# of it is flash and how much RAM. A firmware linked for another split does
+# not start (e.g. its stack is in RAM the chip does not have), so the upload
+# sets the split that matches board_upload.maximum_size / maximum_ram_size.
+# board_upload.set_memory_split = no leaves the chip's split alone.
+#
+def _check_memory_split(target, source, env):
+    splits = board_config.get("upload.memory_split", [])
+    if not splits or str(board_config.get("upload.set_memory_split", "yes")).lower() in (
+            "no", "false", "0", "off"):
+        return
+    flash_size = int(board_config.get("upload.maximum_size"))
+    ram_size = int(board_config.get("upload.maximum_ram_size"))
+    mode = platform.memory_split_mode(splits, flash_size, ram_size)
+    choices = ", ".join("%d + %d" % (f, r) for f, r in splits)
+    if mode is None:
+        message = ("board_upload.maximum_size = %d and maximum_ram_size = %d are not one of "
+                   "the chip's flash/RAM splits (flash + RAM in bytes: %s)" % (
+                       flash_size, ram_size, choices))
+        if board_config.get("build.ldscript", ""):
+            sys.stderr.write("Warning: %s. Not changing the chip's split.\n" % message)
+            return
+        sys.stderr.write("Error: %s.\n" % message)
+        env.Exit(1)
+    if upload_protocol not in ("wch-link", "wlink"):
+        print("Note: the chip's flash/RAM split is not checked with upload_protocol = %s; "
+              "the firmware needs %d KB flash + %d KB RAM." % (
+                  upload_protocol, flash_size // 1024, ram_size // 1024))
+        return
+    wlink = os.path.join(platform.get_package_dir("tool-wlink") or "", "wlink")
+    try:
+        message = platform.set_memory_split(wlink, mode, splits)
+    except Exception as exc:  # e.g. an older WCH-Link firmware or no chip
+        sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
+        return
+    if message:
+        print(message)
+
+env.AddPreAction("upload", env.VerboseAction(_check_memory_split, "Checking the flash/RAM split"))
+
+#
 # Target: Disable / Enable / Check Code Read Protection, Erase
 #
 def generate_minichlink_action(args: List[str], action_name:str, upload_protocol_is_minichlink: bool):

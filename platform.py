@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import os
+import subprocess
 import sys
 from platformio.public import PlatformBase
 from platformio import util
@@ -454,6 +455,71 @@ class Ch32vPlatform(PlatformBase):
         board.manifest["debug"] = debug
         return board
 
+    @staticmethod
+    def memory_split_mode(splits, flash_size, ram_size):
+        """The WCH-Link split mode (index into the board's upload.memory_split)
+        for these flash and RAM sizes, or None if the chip has no such split."""
+        for mode, (flash, ram) in enumerate(splits or []):
+            if int(flash) == int(flash_size) and int(ram) == int(ram_size):
+                return mode
+        return None
+
+    @staticmethod
+    def set_memory_split(wlink, mode, splits):
+        """Set the chip's flash/RAM split through the WCH-Link if it differs,
+        and reset the chip so that the new split takes effect (the flash
+        controller loads it at reset; OpenOCD reads the flash size when it
+        starts). Returns a message, or None if the split was right."""
+        def run(*args):
+            result = subprocess.run([wlink, "-q"] + list(args), capture_output=True, text=True)
+            if result.returncode != 0:
+                raise RuntimeError("wlink %s failed: %s" % (
+                    " ".join(args), (result.stderr or result.stdout).strip()))
+            return result.stdout.strip()
+
+        current = int(run("rom-ram-split").splitlines()[-1])
+        if current == mode:
+            return None
+        run("rom-ram-split", str(mode))
+        run("reset")
+
+        def describe(m):
+            if 0 <= m < len(splits):
+                return "%d KB flash + %d KB RAM" % (splits[m][0] // 1024, splits[m][1] // 1024)
+            return "mode %d" % m
+        return "Changed the chip's flash/RAM split from %s to %s" % (describe(current), describe(mode))
+
+    def _configure_debug_memory_split(self, debug_config):
+        """As before an upload (builder/main.py): set the chip's flash/RAM
+        split that the firmware is linked for. GDB loads the firmware itself,
+        so the upload's check does not run for debug sessions. Only with WCH's
+        OpenOCD, before it starts; a failure only warns."""
+        options = debug_config.env_options
+        board_cfg = debug_config.board_config or {}
+        splits = board_cfg.get("upload.memory_split", [])
+        if (not splits
+                or str(options.get("board_upload.set_memory_split", "yes")).lower() in (
+                    "no", "false", "0", "off")
+                or "openocd" not in (debug_config.server or {}).get("executable", "")
+                or options.get("debug_load_mode") == "manual"):
+            return
+        mode = Ch32vPlatform.memory_split_mode(
+            splits,
+            options.get("board_upload.maximum_size") or board_cfg.get("upload.maximum_size"),
+            options.get("board_upload.maximum_ram_size") or board_cfg.get("upload.maximum_ram_size"))
+        if mode is None:
+            sys.stderr.write("Warning: board_upload.maximum_size / maximum_ram_size are not one of "
+                             "the chip's flash/RAM splits; not changing the chip's split\n")
+            return
+        wlink = os.path.join(self.get_package_dir("tool-wlink") or "", "wlink")
+        try:
+            message = Ch32vPlatform.set_memory_split(wlink, mode, splits)
+        except Exception as exc:
+            sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
+            return
+        if message:
+            print(message)
+
     def configure_debug_session(self, debug_config):
         # upstream GDB (xPack toolchain) does not know WCH's "xw" disassembler
         # option, and the error would abort the init commands
@@ -475,6 +541,7 @@ class Ch32vPlatform(PlatformBase):
                 and "openocd" in (debug_config.server or {}).get("executable", "")):
             debug_config.server["arguments"].extend(
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
+        self._configure_debug_memory_split(debug_config)
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):
                 debug_config.server["arguments"].extend(
