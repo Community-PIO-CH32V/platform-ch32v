@@ -346,14 +346,18 @@ def _check_memory_split(target, source, env):
             return
         sys.stderr.write("Error: %s.\n" % message)
         env.Exit(1)
-    if upload_protocol not in ("wch-link", "wlink"):
+    if upload_protocol in ("wch-link", "wlink"):
+        tool, package = "wlink", "tool-wlink"
+    elif upload_protocol == "isp":
+        tool, package = "wchisp", "tool-wchisp"
+    else:
         print("Note: the chip's flash/RAM split is not checked with upload_protocol = %s; "
               "the firmware needs %d KB flash + %d KB RAM." % (
                   upload_protocol, flash_size // 1024, ram_size // 1024))
         return
-    wlink = os.path.join(platform.get_package_dir("tool-wlink") or "", "wlink")
+    split_cmd, reset_cmd = platform.memory_split_tool(tool, platform.get_package_dir(package) or "")
     try:
-        message = platform.set_memory_split(wlink, mode, splits)
+        message = platform.set_memory_split(split_cmd, reset_cmd, mode, splits)
     except Exception as exc:  # e.g. an older WCH-Link firmware or no chip
         sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
         return
