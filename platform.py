@@ -194,12 +194,12 @@ class Ch32vPlatform(PlatformBase):
     # CH570/CH572 and CH32H417 support, plus an Intel macOS build); upstream
     # has no release after v0.3.0 (2024-10).
     wchisp_tool = {
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-windows",
         # No Windows x86, ARM64 or ARM32 builds.
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux",
-        "linux_aarch64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux_arm64",
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_arm64"
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-linux",
+        "linux_aarch64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-linux_arm64",
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-mac_arm64"
     }
 
     def get_boards(self, id_=None):
@@ -487,7 +487,7 @@ class Ch32vPlatform(PlatformBase):
             if result.returncode != 0:
                 raise RuntimeError("%s failed: %s" % (
                     " ".join(os.path.basename(c) for c in cmd),
-                    (result.stderr or result.stdout).strip().splitlines()[-1:]))
+                    ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
             return result.stdout.strip()
 
         current = int(run(split_cmd).splitlines()[-1])
