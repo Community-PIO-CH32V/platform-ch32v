@@ -1,5 +1,5 @@
 /********************************** (C) COPYRIGHT *******************************
- * File Name          : main.c
+ * File Name          : hidkbd_main.c
  * Author             : WCH
  * Version            : V1.0
  * Date               : 2020/08/06
@@ -52,6 +52,7 @@ void Main_Circulation(void)
  */
 int main(void)
 {
+    SystemCoreClockUpdate();
     Delay_Init();
 #ifdef DEBUG
     USART_Printf_Init( 115200 );
