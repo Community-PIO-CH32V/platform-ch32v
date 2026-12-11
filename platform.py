@@ -231,6 +231,17 @@ class Ch32vPlatform(PlatformBase):
         # relative, and uploads fail with "Can't find wch-riscv.cfg".
         if sys_type in Ch32vPlatform.openocd_tool:
             self.packages["tool-openocd-riscv-wch"]["version"] = Ch32vPlatform.openocd_tool[sys_type]
+        # The OS builds of wchisp and minichlink, set whether or not this env
+        # uses them: for any upload target, PlatformIO's own
+        # configure_default_packages() makes every "uploader" package
+        # mandatory, and one without its version set here was installed from
+        # platform.json -- for minichlink the package repository's default
+        # branch, which has no binary, over the working package; for wchisp
+        # the Windows build on every OS.
+        for package, versions in (("tool-wchisp", Ch32vPlatform.wchisp_tool),
+                                  ("tool-minichlink", Ch32vPlatform.minichlink_tool)):
+            if sys_type in versions:
+                self.packages[package]["version"] = versions[sys_type]
         board = variables.get("board")
         board_cfg = self.board_config(board) if board else {}
         march = variables.get("board_build.march") or board_cfg.get("build.march", "")
@@ -271,13 +282,17 @@ class Ch32vPlatform(PlatformBase):
         board = variables.get("board")
         board_config = self.board_config(board)
         default_protocol = board_config.get("upload.protocol") or ""
-        if variables.get("upload_protocol", default_protocol) == "isp":
+        upload_protocol = variables.get("upload_protocol", default_protocol)
+        uses_wchisp = upload_protocol == "isp"
+        # minichlink also for ch32fun's SDI printf monitor, and as debug tool
+        uses_minichlink = (upload_protocol == "minichlink"
+                           or variables.get("debug_tool") == "minichlink"
+                           or "ch32fun" in frameworks or "ch32v003fun" in frameworks
+                           or len(frameworks) == 0)
+        if uses_wchisp:
             self.packages["tool-wchisp"]["optional"] = False
-            if sys_type in Ch32vPlatform.wchisp_tool:
-                self.packages["tool-wchisp"]["version"] = Ch32vPlatform.wchisp_tool[sys_type]
-        if variables.get("upload_protocol", default_protocol) == "minichlink" or "ch32fun" in frameworks or "ch32v003fun" in frameworks or len(frameworks) == 0:
+        if uses_minichlink:
             self.packages["tool-minichlink"]["optional"] = False
-            self.packages["tool-minichlink"]["version"] = Ch32vPlatform.minichlink_tool[sys_type]
         #elif variables.get("upload_protocol", default_protocol) == "wlink":
         # Always update the link to the tool-wlink tool, because for all uploads we want to have the "Enable SDI Print" available
         self.packages["tool-wlink"]["optional"] = False
@@ -288,7 +303,8 @@ class Ch32vPlatform(PlatformBase):
         #
         # uploadfs is listed as well as buildfs because it depends on the
         # image, so it needs the tool that makes one.
-        if any(t in targets for t in ("buildfs", "uploadfs")):
+        uses_mklittlefs = any(t in targets for t in ("buildfs", "uploadfs"))
+        if uses_mklittlefs:
             self.packages["tool-mklittlefs-rp2040-earlephilhower"]["optional"] = False
         build_core = variables.get("board_build.core", board_config.get("build.core", "arduino"))
         if "arduino" in frameworks:
@@ -316,7 +332,16 @@ class Ch32vPlatform(PlatformBase):
                     self.packages[p]["optional"] = False
             if not IS_WINDOWS:
                 self.packages["tool-gperf"]["optional"] = False
-        return super().configure_default_packages(variables, targets)
+        result = super().configure_default_packages(variables, targets)
+        # PlatformIO makes every "uploader" package mandatory for upload
+        # targets; keep the ones this env does not use optional, so that an
+        # upload does not download them.
+        for package, used in (("tool-wchisp", uses_wchisp),
+                              ("tool-minichlink", uses_minichlink),
+                              ("tool-mklittlefs-rp2040-earlephilhower", uses_mklittlefs)):
+            if not used:
+                self.packages[package]["optional"] = True
+        return result
 
     def _add_default_debug_tools(self, board):
         debug = board.manifest.get("debug", {})
