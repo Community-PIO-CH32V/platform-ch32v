@@ -22,3 +22,5 @@ $ pio run -e genericCH32V208WBU6 --target upload
 # Clean build files
 $ pio run --target clean
 ```
+
+Based on WCH's [CH32V20x EVT](https://github.com/openwch/ch32v20x/tree/b375bbb/EVT/EXAM/BLE) V2.5 (`HID_Keyboard`, `HAL` and `LIB`, BLE library `CH32V20x_BLE_LIB_V1.4`). PlatformIO-specific changes: `CONFIG.h` includes spelled `config.h` (the file's real name), `ch32v20x_it.h` moved to `include/` so the HAL in `lib/` gets `debug.h`, and `ble_task_scheduler.S` built as an object (`libArchive: false`) so its handlers replace the startup file's weak ones.

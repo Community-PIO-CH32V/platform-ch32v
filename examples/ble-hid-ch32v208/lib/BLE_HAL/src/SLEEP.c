@@ -6,7 +6,7 @@
  * Description        : Sleep configuration and its initialization
  *********************************************************************************
  * Copyright (c) 2021 Nanjing Qinheng Microelectronics Co., Ltd.
- * Attention: This software (modified or not) and binary are used for 
+ * Attention: This software (modified or not) and binary are used for
  * microcontroller manufactured by Nanjing Qinheng Microelectronics.
  *******************************************************************************/
 
@@ -14,19 +14,19 @@
 /* Header file contains */
 #include "HAL.h"
 
-#define US_TO_TICK(us)                  (uint32_t)((us)/(1000000/((CAB_LSIFQ/2))))
+#define US_TO_TICK(us)        ((uint32_t)((us) / (1000000 / ((CAB_LSIFQ / 2)))))
 
-#define SLEEP_PERIOD_MIN_US             200
-#define SLEEP_PERIOD_MAX_TICK           0xFFD2393F
-#define SLEEP_PERIOD_MIN_TICK           US_TO_TICK(SLEEP_PERIOD_MIN_US)
-#define HESREADY_TICK                   US_TO_TICK(WAKE_UP_MAX_TIME_US)
+#define SLEEP_PERIOD_MIN_US   200
+#define SLEEP_PERIOD_MAX_TICK 0xFFD2393F
+#define SLEEP_PERIOD_MIN_TICK US_TO_TICK(SLEEP_PERIOD_MIN_US)
+#define HSEREADY_TICK         US_TO_TICK(WAKE_UP_MAX_TIME_US)
 
 /*******************************************************************************
  * @fn          BLE_LowPower
  *
- * @brief       启动睡眠
+ * @brief       鍚姩鐫＄湢
  *
- * @param   time    - 唤醒的时间点（RTC绝对值）
+ * @param   time    - 鍞ら啋鐨勬椂闂寸偣锛圧TC缁濆鍊硷級
  *
  * @return      state.
  */
@@ -37,33 +37,36 @@ uint32_t BLE_LowPower(uint32_t time)
     uint32_t sleep_period;
     uint32_t wake_time;
 
-    wake_time = time - HESREADY_TICK;
+    wake_time = time - HSEREADY_TICK;
 
     __disable_irq();
     current_time = RTC_GetCounter();
     sleep_period = wake_time - current_time;
 
-    if((sleep_period < SLEEP_PERIOD_MIN_TICK)
-            || (sleep_period > SLEEP_PERIOD_MAX_TICK)) {
+    if((sleep_period < SLEEP_PERIOD_MIN_TICK) || (sleep_period > SLEEP_PERIOD_MAX_TICK))
+    {
         __enable_irq();
         return 2;
     }
 
-    RTC_SetTignTime(wake_time);
+    RTC_SetTrigTime(wake_time);
     __enable_irq();
 
-  #if(DEBUG == DEBUG_UART1) // To use other serial ports to output printing information, you need to modify this line of code
+#if(DEBUG == DEBUG_UART1) // To use other serial ports to output printing information, you need to modify this line of code
     while(USART_GetFlagStatus(USART1, USART_FLAG_TC) == RESET)
     {
         __NOP();
     }
-  #endif
+#endif
     // LOW POWER-sleep
-    if(!RTCTigFlag) {
+    if(!RTCTrigFlag)
+    {
         PWR_EnterSTOPMode_RAM_LV(PWR_Regulator_LowPower, PWR_STOPEntry_WFI);
         SystemInit();
-    } else {
-       return 3; 
+    }
+    else
+    {
+        return 3;
     }
 
 #endif
