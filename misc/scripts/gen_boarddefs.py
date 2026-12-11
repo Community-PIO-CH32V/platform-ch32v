@@ -498,6 +498,9 @@ known_ch32community_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v203g6", "CH32V20x/CH32V203G6", "variant_CH32V203G6.h"),
     OpenWCHVariant("ch32v203g8", "CH32V20x/CH32V203G8", "variant_CH32V203G8.h"),
     OpenWCHVariant("ch32v203rb", "CH32V20x/CH32V203RB", "variant_CH32V203RB.h"),
+    # QFN68 only: the other V208 packages have fewer pins (the QFN28 has
+    # combined pins) and need variants of their own
+    OpenWCHVariant("ch32v208wb", "CH32V20x/CH32V208WB", "variant_CH32V208WB.h"),
     OpenWCHVariant("ch32v307vct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h"),
     OpenWCHVariant("ch32v307rct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", default_core=False),
     OpenWCHVariant("ch32v307wcu6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", default_core=False),
