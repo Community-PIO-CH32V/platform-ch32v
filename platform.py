@@ -14,6 +14,7 @@
 
 import os
 import subprocess
+import tempfile
 import sys
 from platformio.public import PlatformBase
 from platformio import util
@@ -465,42 +466,92 @@ class Ch32vPlatform(PlatformBase):
         return None
 
     @staticmethod
-    def memory_split_tool(tool, package_dir):
-        """The commands that read and set the split ("... <mode>") and reset
-        the chip afterwards (None: no reset) with wlink (WCH-Link) or wchisp
-        (bootloader). The bootloader is left by a reset, and the reset at the
-        end of the upload makes the new split take effect."""
-        if tool == "wlink":
-            wlink = os.path.join(package_dir, "wlink")
-            return [wlink, "-q", "rom-ram-split"], [wlink, "-q", "reset"]
-        wchisp = os.path.join(package_dir, "wchisp")
-        return [wchisp, "config", "rom-ram-split"], None
+    def _run_tool(cmd):
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError("%s failed: %s" % (
+                " ".join(os.path.basename(c) for c in cmd),
+                ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
+        return result.stdout.strip()
 
     @staticmethod
-    def set_memory_split(split_cmd, reset_cmd, mode, splits):
-        """Set the chip's flash/RAM split if it differs, and reset the chip
-        with reset_cmd so that the new split takes effect (the flash
-        controller loads it at reset; OpenOCD reads the flash size when it
-        starts). Returns a message, or None if the split was right."""
-        def run(cmd):
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            if result.returncode != 0:
-                raise RuntimeError("%s failed: %s" % (
-                    " ".join(os.path.basename(c) for c in cmd),
-                    ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
-            return result.stdout.strip()
+    def memory_split_tool(tool, package_dir, flags=()):
+        """How to read the chip's split mode, set it and reset the chip with
+        wlink (WCH-Link), wchisp (bootloader) or minichlink: a tuple of
+        read() -> mode, write(mode) and reset() or None. The mode is the
+        WCH-Link's (index into upload.memory_split); -1 is a split that is
+        none of these modes (the 128 KB + 192 KB of newer CH32V30x lots).
+        wchisp does not reset: the bootloader is left by the reset at the end
+        of the upload, which also makes the new split take effect."""
+        run = Ch32vPlatform._run_tool
+        if tool == "wlink":
+            cmd = [os.path.join(package_dir, "wlink"), "-q"]
+            return (lambda: int(run(cmd + ["rom-ram-split"]).splitlines()[-1]),
+                    lambda mode: run(cmd + ["rom-ram-split", str(mode)]),
+                    lambda: run(cmd + ["reset"]))
+        if tool == "wchisp":
+            cmd = [os.path.join(package_dir, "wchisp"), "config", "rom-ram-split"]
+            return (lambda: int(run(cmd).splitlines()[-1]),
+                    lambda mode: run(cmd + [str(mode)]),
+                    None)
+        # minichlink has "-S <flash KB> <RAM KB>", but that erases the option
+        # bytes and writes back only RDPR and USER: DATA0/1 and WRP0-3 are
+        # left erased (0x39 0xe3, not a value/complement pair), which sets
+        # OPTERR. Instead, read all 16 option bytes, change USER and write
+        # them back with "-w <file> option", which erases and rewrites all of
+        # them. "-r + option 16" prints them as hex.
+        cmd = [os.path.join(package_dir, "minichlink")] + list(flags)
 
-        current = int(run(split_cmd).splitlines()[-1])
-        if current == mode:
+        def read_option_bytes():
+            line = run(cmd + ["-r", "+", "option", "16"]).splitlines()[-1]
+            data = bytes(int(b, 16) for b in line.split(":", 1)[1].split())
+            if len(data) != 16:
+                raise RuntimeError("could not read the option bytes: %s" % line)
+            return data
+
+        def mode_of(user):
+            code = user >> 5
+            return -1 if code == 0b110 else code >> 1
+
+        def write(mode):
+            data = bytearray(read_option_bytes())
+            data[2] = (data[2] & 0x1F) | 0x20 | (mode << 6)
+            data[3] = data[2] ^ 0xFF
+            for i in range(4, 16, 2):  # DATA0/1, WRP0-3: keep valid pairs
+                if data[i] ^ data[i + 1] != 0xFF:
+                    data[i], data[i + 1] = 0xFF, 0x00
+            fd, path = tempfile.mkstemp(suffix=".bin")
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                run(cmd + ["-w", path, "option"])
+            finally:
+                os.remove(path)
+            if mode_of(read_option_bytes()[2]) != mode:
+                raise RuntimeError("the option bytes do not hold the new split")
+
+        return (lambda: mode_of(read_option_bytes()[2]), write, lambda: run(cmd + ["-b"]))
+
+    @staticmethod
+    def set_memory_split(tool, mode, splits):
+        """Set the chip's flash/RAM split if it differs, with a tool from
+        memory_split_tool(), and reset the chip so that the new split takes
+        effect (the flash controller loads it at reset; OpenOCD reads the
+        flash size when it starts). Returns a message, or None if the split
+        was right."""
+        read, write, reset = tool
+        current = read()
+        # On chips where modes 2 and 3 are the same split (CH32V20x), either is right.
+        if current == mode or (0 <= current < len(splits) and splits[current] == splits[mode]):
             return None
-        run(split_cmd + [str(mode)])
-        if reset_cmd:
-            run(reset_cmd)
+        write(mode)
+        if reset:
+            reset()
 
         def describe(m):
             if 0 <= m < len(splits):
                 return "%d KB flash + %d KB RAM" % (splits[m][0] // 1024, splits[m][1] // 1024)
-            return "mode %d" % m
+            return "128 KB flash + 192 KB RAM" if m == -1 else "mode %d" % m
         return "Changed the chip's flash/RAM split from %s to %s" % (describe(current), describe(mode))
 
     def _configure_debug_memory_split(self, debug_config):
@@ -525,10 +576,9 @@ class Ch32vPlatform(PlatformBase):
             sys.stderr.write("Warning: board_upload.maximum_size / maximum_ram_size are not one of "
                              "the chip's flash/RAM splits; not changing the chip's split\n")
             return
-        split_cmd, reset_cmd = Ch32vPlatform.memory_split_tool(
-            "wlink", self.get_package_dir("tool-wlink") or "")
+        tool = Ch32vPlatform.memory_split_tool("wlink", self.get_package_dir("tool-wlink") or "")
         try:
-            message = Ch32vPlatform.set_memory_split(split_cmd, reset_cmd, mode, splits)
+            message = Ch32vPlatform.set_memory_split(tool, mode, splits)
         except Exception as exc:
             sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
             return

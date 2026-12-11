@@ -350,14 +350,18 @@ def _check_memory_split(target, source, env):
         tool, package = "wlink", "tool-wlink"
     elif upload_protocol == "isp":
         tool, package = "wchisp", "tool-wchisp"
+    elif upload_protocol == "minichlink":
+        tool, package = "minichlink", "tool-minichlink"
     else:
         print("Note: the chip's flash/RAM split is not checked with upload_protocol = %s; "
               "the firmware needs %d KB flash + %d KB RAM." % (
                   upload_protocol, flash_size // 1024, ram_size // 1024))
         return
-    split_cmd, reset_cmd = platform.memory_split_tool(tool, platform.get_package_dir(package) or "")
+    split_tool = platform.memory_split_tool(
+        tool, platform.get_package_dir(package) or "",
+        board_config.get("upload.minichlink_flags", []) if tool == "minichlink" else ())
     try:
-        message = platform.set_memory_split(split_cmd, reset_cmd, mode, splits)
+        message = platform.set_memory_split(split_tool, mode, splits)
     except Exception as exc:  # e.g. an older WCH-Link firmware or no chip
         sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
         return
