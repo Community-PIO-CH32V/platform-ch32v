@@ -45,6 +45,7 @@
   ],
   "name": "Generic CH32V203RBT6",
   "upload": {
+    "code_flash_size": 229376,
     "maximum_ram_size": 65536,
     "maximum_size": 131072,
     "memory_split": [

@@ -482,11 +482,17 @@ class Ch32vPlatform(PlatformBase):
         return board
 
     @staticmethod
-    def memory_split_mode(splits, flash_size, ram_size):
+    def memory_split_mode(splits, flash_size, ram_size, code_flash_size=None):
         """The WCH-Link split mode (index into the board's upload.memory_split)
-        for these flash and RAM sizes, or None if the chip has no such split."""
+        for these flash and RAM sizes, or None if the chip has no such split.
+        The RAM size picks the split. The flash of a split is only its
+        zero-wait part: the code flash (the board's upload.code_flash_size)
+        goes on behind it, slower, and the firmware may use all of it."""
         for mode, (flash, ram) in enumerate(splits or []):
-            if int(flash) == int(flash_size) and int(ram) == int(ram_size):
+            if int(ram) != int(ram_size):
+                continue
+            if int(flash_size) == int(flash) or (
+                    code_flash_size and int(flash_size) <= int(code_flash_size)):
                 return mode
         return None
 
@@ -596,7 +602,8 @@ class Ch32vPlatform(PlatformBase):
         mode = Ch32vPlatform.memory_split_mode(
             splits,
             options.get("board_upload.maximum_size") or board_cfg.get("upload.maximum_size"),
-            options.get("board_upload.maximum_ram_size") or board_cfg.get("upload.maximum_ram_size"))
+            options.get("board_upload.maximum_ram_size") or board_cfg.get("upload.maximum_ram_size"),
+            board_cfg.get("upload.code_flash_size"))
         if mode is None:
             sys.stderr.write("Warning: board_upload.maximum_size / maximum_ram_size are not one of "
                              "the chip's flash/RAM splits; not changing the chip's split\n")
