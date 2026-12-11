@@ -336,7 +336,8 @@ def _check_memory_split(target, source, env):
     flash_size = int(board_config.get("upload.maximum_size"))
     ram_size = int(board_config.get("upload.maximum_ram_size"))
     mode = platform.memory_split_mode(splits, flash_size, ram_size)
-    choices = ", ".join("%d + %d" % (f, r) for f, r in splits)
+    # each split once (the CH32V20x's modes 2 and 3 are the same), in mode order
+    choices = ", ".join(dict.fromkeys("%d + %d" % (f, r) for f, r in splits))
     if mode is None:
         message = ("board_upload.maximum_size = %d and maximum_ram_size = %d are not one of "
                    "the chip's flash/RAM splits (flash + RAM in bytes: %s)" % (
