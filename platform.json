@@ -180,7 +180,7 @@
     "tool-wchisp": {
       "type": "uploader",
       "owner": "community-ch32v",
-      "version": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-windows",
+      "version": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-windows",
       "optional": true
     },
     "tool-minichlink": {
@@ -192,7 +192,7 @@
     "tool-wlink": {
       "type": "uploader",
       "owner": "community-ch32v",
-      "version": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-windows",
+      "version": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
       "optional": false
     },
     "tool-cmake": {

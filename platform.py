@@ -13,6 +13,8 @@
 # limitations under the License.
 
 import os
+import subprocess
+import tempfile
 import sys
 from platformio.public import PlatformBase
 from platformio import util
@@ -173,18 +175,18 @@ class Ch32vPlatform(PlatformBase):
         # Windows. Both systypes get the x86 build: the x64 build of 0.1.2
         # fails with a driver error on Windows, and x86 works against the WCH
         # drivers as well.
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-linux",
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.260911-mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_arm64"
     }
     # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
     # tool-wchisp in the same way as wlink above. The binaries come from
@@ -193,12 +195,12 @@ class Ch32vPlatform(PlatformBase):
     # CH570/CH572 and CH32H417 support, plus an Intel macOS build); upstream
     # has no release after v0.3.0 (2024-10).
     wchisp_tool = {
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-windows",
         # No Windows x86, ARM64 or ARM32 builds.
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux",
-        "linux_aarch64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-linux_arm64",
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261206-mac_arm64"
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-linux",
+        "linux_aarch64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-linux_arm64",
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wchisp.git#0.30.261211-mac_arm64"
     }
 
     def get_boards(self, id_=None):
@@ -454,6 +456,135 @@ class Ch32vPlatform(PlatformBase):
         board.manifest["debug"] = debug
         return board
 
+    @staticmethod
+    def memory_split_mode(splits, flash_size, ram_size):
+        """The WCH-Link split mode (index into the board's upload.memory_split)
+        for these flash and RAM sizes, or None if the chip has no such split."""
+        for mode, (flash, ram) in enumerate(splits or []):
+            if int(flash) == int(flash_size) and int(ram) == int(ram_size):
+                return mode
+        return None
+
+    @staticmethod
+    def _run_tool(cmd):
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError("%s failed: %s" % (
+                " ".join(os.path.basename(c) for c in cmd),
+                ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
+        return result.stdout.strip()
+
+    @staticmethod
+    def memory_split_tool(tool, package_dir, flags=()):
+        """How to read the chip's split mode, set it and reset the chip with
+        wlink (WCH-Link), wchisp (bootloader) or minichlink: a tuple of
+        read() -> mode, write(mode) and reset() or None. The mode is the
+        WCH-Link's (index into upload.memory_split); -1 is a split that is
+        none of these modes (the 128 KB + 192 KB of newer CH32V30x lots).
+        wchisp does not reset: the bootloader is left by the reset at the end
+        of the upload, which also makes the new split take effect."""
+        run = Ch32vPlatform._run_tool
+        if tool == "wlink":
+            cmd = [os.path.join(package_dir, "wlink"), "-q"]
+            return (lambda: int(run(cmd + ["rom-ram-split"]).splitlines()[-1]),
+                    lambda mode: run(cmd + ["rom-ram-split", str(mode)]),
+                    lambda: run(cmd + ["reset"]))
+        if tool == "wchisp":
+            cmd = [os.path.join(package_dir, "wchisp"), "config", "rom-ram-split"]
+            return (lambda: int(run(cmd).splitlines()[-1]),
+                    lambda mode: run(cmd + [str(mode)]),
+                    None)
+        # minichlink has "-S <flash KB> <RAM KB>", but that erases the option
+        # bytes and writes back only RDPR and USER: DATA0/1 and WRP0-3 are
+        # left erased (0x39 0xe3, not a value/complement pair), which sets
+        # OPTERR. Instead, read all 16 option bytes, change USER and write
+        # them back with "-w <file> option", which erases and rewrites all of
+        # them. "-r + option 16" prints them as hex.
+        cmd = [os.path.join(package_dir, "minichlink")] + list(flags)
+
+        def read_option_bytes():
+            line = run(cmd + ["-r", "+", "option", "16"]).splitlines()[-1]
+            data = bytes(int(b, 16) for b in line.split(":", 1)[1].split())
+            if len(data) != 16:
+                raise RuntimeError("could not read the option bytes: %s" % line)
+            return data
+
+        def mode_of(user):
+            code = user >> 5
+            return -1 if code == 0b110 else code >> 1
+
+        def write(mode):
+            data = bytearray(read_option_bytes())
+            data[2] = (data[2] & 0x1F) | 0x20 | (mode << 6)
+            data[3] = data[2] ^ 0xFF
+            for i in range(4, 16, 2):  # DATA0/1, WRP0-3: keep valid pairs
+                if data[i] ^ data[i + 1] != 0xFF:
+                    data[i], data[i + 1] = 0xFF, 0x00
+            fd, path = tempfile.mkstemp(suffix=".bin")
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                run(cmd + ["-w", path, "option"])
+            finally:
+                os.remove(path)
+            if mode_of(read_option_bytes()[2]) != mode:
+                raise RuntimeError("the option bytes do not hold the new split")
+
+        return (lambda: mode_of(read_option_bytes()[2]), write, lambda: run(cmd + ["-b"]))
+
+    @staticmethod
+    def set_memory_split(tool, mode, splits):
+        """Set the chip's flash/RAM split if it differs, with a tool from
+        memory_split_tool(), and reset the chip so that the new split takes
+        effect (the flash controller loads it at reset; OpenOCD reads the
+        flash size when it starts). Returns a message, or None if the split
+        was right."""
+        read, write, reset = tool
+        current = read()
+        # On chips where modes 2 and 3 are the same split (CH32V20x), either is right.
+        if current == mode or (0 <= current < len(splits) and splits[current] == splits[mode]):
+            return None
+        write(mode)
+        if reset:
+            reset()
+
+        def describe(m):
+            if 0 <= m < len(splits):
+                return "%d KB flash + %d KB RAM" % (splits[m][0] // 1024, splits[m][1] // 1024)
+            return "128 KB flash + 192 KB RAM" if m == -1 else "mode %d" % m
+        return "Changed the chip's flash/RAM split from %s to %s" % (describe(current), describe(mode))
+
+    def _configure_debug_memory_split(self, debug_config):
+        """As before an upload (builder/main.py): set the chip's flash/RAM
+        split that the firmware is linked for. GDB loads the firmware itself,
+        so the upload's check does not run for debug sessions. Only with WCH's
+        OpenOCD, before it starts; a failure only warns."""
+        options = debug_config.env_options
+        board_cfg = debug_config.board_config or {}
+        splits = board_cfg.get("upload.memory_split", [])
+        if (not splits
+                or str(options.get("board_upload.set_memory_split", "yes")).lower() in (
+                    "no", "false", "0", "off")
+                or "openocd" not in (debug_config.server or {}).get("executable", "")
+                or options.get("debug_load_mode") == "manual"):
+            return
+        mode = Ch32vPlatform.memory_split_mode(
+            splits,
+            options.get("board_upload.maximum_size") or board_cfg.get("upload.maximum_size"),
+            options.get("board_upload.maximum_ram_size") or board_cfg.get("upload.maximum_ram_size"))
+        if mode is None:
+            sys.stderr.write("Warning: board_upload.maximum_size / maximum_ram_size are not one of "
+                             "the chip's flash/RAM splits; not changing the chip's split\n")
+            return
+        tool = Ch32vPlatform.memory_split_tool("wlink", self.get_package_dir("tool-wlink") or "")
+        try:
+            message = Ch32vPlatform.set_memory_split(tool, mode, splits)
+        except Exception as exc:
+            sys.stderr.write("Warning: could not check the chip's flash/RAM split: %s\n" % exc)
+            return
+        if message:
+            print(message)
+
     def configure_debug_session(self, debug_config):
         # upstream GDB (xPack toolchain) does not know WCH's "xw" disassembler
         # option, and the error would abort the init commands
@@ -475,6 +606,7 @@ class Ch32vPlatform(PlatformBase):
                 and "openocd" in (debug_config.server or {}).get("executable", "")):
             debug_config.server["arguments"].extend(
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
+        self._configure_debug_memory_split(debug_config)
         self._configure_debug_rtos(debug_config)
         if debug_config.speed:
             if "openocd" in (debug_config.server or {}).get("executable", ""):

@@ -35,6 +35,24 @@
   "upload": {
     "maximum_ram_size": 65536,
     "maximum_size": 262144,
+    "memory_split": [
+      [
+        196608,
+        131072
+      ],
+      [
+        229376,
+        98304
+      ],
+      [
+        262144,
+        65536
+      ],
+      [
+        294912,
+        32768
+      ]
+    ],
     "protocol": "wch-link",
     "protocols": [
       "wch-link",
