@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import os
+import re
 import subprocess
 import tempfile
 import sys
@@ -175,18 +176,18 @@ class Ch32vPlatform(PlatformBase):
         # Windows. Both systypes get the x86 build: the x64 build of 0.1.2
         # fails with a driver error on Windows, and x86 works against the WCH
         # drivers as well.
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-linux",
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_arm64"
     }
     # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
     # tool-wchisp in the same way as wlink above. The binaries come from
@@ -500,9 +501,11 @@ class Ch32vPlatform(PlatformBase):
     def _run_tool(cmd):
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
+            lines = (result.stderr or result.stdout).strip().splitlines() or [""]
+            # clap puts the reason first ("error: ..."), then usage hints
+            errors = [l for l in lines if l.lower().startswith("error:")]
             raise RuntimeError("%s failed: %s" % (
-                " ".join(os.path.basename(c) for c in cmd),
-                ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
+                " ".join(os.path.basename(c) for c in cmd), (errors or lines)[-1 if not errors else 0]))
         return result.stdout.strip()
 
     @staticmethod
@@ -516,12 +519,12 @@ class Ch32vPlatform(PlatformBase):
         of the upload, which also makes the new split take effect."""
         run = Ch32vPlatform._run_tool
         if tool == "wlink":
-            cmd = [os.path.join(package_dir, "wlink"), "-q"]
+            cmd = [os.path.join(package_dir, "wlink")] + list(flags) + ["-q"]
             return (lambda: int(run(cmd + ["rom-ram-split"]).splitlines()[-1]),
                     lambda mode: run(cmd + ["rom-ram-split", str(mode)]),
                     lambda: run(cmd + ["reset"]))
         if tool == "wchisp":
-            cmd = [os.path.join(package_dir, "wchisp"), "config", "rom-ram-split"]
+            cmd = [os.path.join(package_dir, "wchisp")] + list(flags) + ["config", "rom-ram-split"]
             return (lambda: int(run(cmd).splitlines()[-1]),
                     lambda mode: run(cmd + [str(mode)]),
                     None)
@@ -562,6 +565,184 @@ class Ch32vPlatform(PlatformBase):
                 raise RuntimeError("the option bytes do not hold the new split")
 
         return (lambda: mode_of(read_option_bytes()[2]), write, lambda: run(cmd + ["-b"]))
+
+    # User option byte settings (board_optionbytes.<name> in platformio.ini),
+    # from the "User option bytes" tables of the reference manuals (CH32V003
+    # V1.9, CH32V00X V1.6, CH32x103 V2.0, CH32FV2x_V3x V2.5, CH32V205 V1.3,
+    # CH32V407 V1.3, CH32H417 V1.5, CH32X035 V2.0, CH32L103 V1.6) and the
+    # names of WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the
+    # USER byte, {value: bits}). The code flash/SRAM split
+    # of the CH32V20x/V30x is not one of them: uploads set it from
+    # board_upload.maximum_size / maximum_ram_size.
+    OPTION_BYTE_FIELDS = {
+        "iwdg": (0x01, {"software": 0x01, "hardware": 0x00}),
+        "stop_reset": (0x02, {"no": 0x02, "yes": 0x00}),
+        "standby_reset": (0x04, {"no": 0x04, "yes": 0x00}),
+        "rst_mode": (0x18, {"reset_128us": 0x00, "reset_1ms": 0x08,
+                            "reset_12ms": 0x10, "gpio": 0x18}),
+        # CH32X035: the reset pin (PA21/PC3/PB7, by package) on or off
+        "rst_mode_x035": (0x18, {"reset": 0x00, "gpio": 0x18}),
+        "start_mode": (0x20, {"user": 0x00, "bootloader": 0x20}),
+        # CH32V103 PORCTR: power-on reset time
+        "por_time": (0x20, {"16ms": 0x20, "41ms": 0x00}),
+        # CH32H41x: the bootloader's keyless USART download and USBFS download
+        "usart_download": (0x80, {"yes": 0x80, "no": 0x00}),
+        "usbfs_download": (0x40, {"yes": 0x40, "no": 0x00}),
+        # CH32L103 CFGCANM: faster bus-off recovery, or as the CAN protocol says
+        "can_busoff": (0x20, {"fast": 0x20, "standard": 0x00}),
+    }
+
+    @staticmethod
+    def option_byte_fields(series):
+        """The USER settings of a series (board build.series), or None if the
+        platform cannot write its option bytes (the CH5xx keep their
+        configuration elsewhere)"""
+        series = (series or "").lower()
+        # USER bit 1 is reserved on the CH32V003 and CH32V00x (no Stop mode reset)
+        if series in ("ch32v003", "ch32v002", "ch32v004", "ch32v005", "ch32v006", "ch32v007",
+                      "ch32m007"):
+            return ["iwdg", "standby_reset", "rst_mode", "start_mode"]
+        if series == "ch32x035":
+            return ["iwdg", "stop_reset", "standby_reset", "rst_mode_x035"]
+        if series in ("ch32l103", "ch32v205"):
+            return ["iwdg", "stop_reset", "standby_reset", "can_busoff"]
+        if series == "ch32v103":
+            return ["iwdg", "stop_reset", "standby_reset", "por_time"]
+        if series in ("ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307", "ch32v4x7"):
+            return ["iwdg", "stop_reset", "standby_reset"]
+        if series == "ch32h417":
+            return ["iwdg", "usart_download", "usbfs_download"]
+        # no reference manual with the option bytes: the bits all CH32 share
+        if series.startswith("ch641"):
+            return ["iwdg", "standby_reset"]
+        if series.startswith("ch643") or series == "ch32x3x5":
+            return ["iwdg", "stop_reset", "standby_reset"]
+        return None
+
+    @staticmethod
+    def option_byte_split_bits(series):
+        """USER bits that hold the code flash/SRAM split, which a raw
+        board_optionbytes.user does not change"""
+        series = (series or "").lower()
+        if series in ("ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307"):
+            return 0xE0
+        if series == "ch32v4x7":
+            return 0x40  # RAM_CODE_MOD
+        return 0x00
+
+    @staticmethod
+    def requested_option_bytes(series, settings):
+        """From the board_optionbytes.* settings ({name: value}): the USER bits
+        to change as (mask, bits), and DATA0 / DATA1 or None. Raises
+        ValueError for unknown names or values. A raw "user" value sets all
+        bits, except the code flash/SRAM split on chips with one."""
+        fields = Ch32vPlatform.option_byte_fields(series)
+        if fields is None:
+            raise ValueError("setting the option bytes is not supported for the %s series" % series)
+        mask, bits, data = 0, 0, {}
+
+        def number(name, value):
+            try:
+                n = int(str(value), 0)
+            except ValueError:
+                n = -1
+            if not 0 <= n <= 0xFF:
+                raise ValueError("board_optionbytes.%s = %s is not a byte (0 to 0xFF)" % (name, value))
+            return n
+
+        for name, value in settings.items():
+            value = str(value).strip().lower()
+            if name == "rst_mode" and "rst_mode_x035" in fields:
+                name = "rst_mode_x035"
+            if name in ("data0", "data1"):
+                data[name] = number(name, value)
+            elif name == "user":
+                keep = Ch32vPlatform.option_byte_split_bits(series)
+                mask, bits = mask | (0xFF & ~keep), (bits & keep) | (number(name, value) & ~keep)
+            elif name in fields:
+                field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
+                if value not in values:
+                    raise ValueError("board_optionbytes.%s = %s: use one of %s" % (
+                        name.replace("_x035", ""), value, ", ".join(values)))
+                mask, bits = mask | field_mask, (bits & ~field_mask) | values[value]
+            else:
+                raise ValueError("unknown setting board_optionbytes.%s; the %s series has %s" % (
+                    name, series, ", ".join(
+                        [f.replace("_x035", "") for f in fields] + ["user", "data0", "data1"])))
+        return mask, bits, data.get("data0"), data.get("data1")
+
+    @staticmethod
+    def describe_user_byte(series, user):
+        """The settings of a USER byte, as "name = value" strings"""
+        out = []
+        for name in Ch32vPlatform.option_byte_fields(series) or []:
+            field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
+            value = next((v for v, b in values.items() if b == user & field_mask), "?")
+            out.append("%s = %s" % (name.replace("_x035", ""), value))
+        return out
+
+    @staticmethod
+    def option_bytes_tool(tool, package_dir, flags=()):
+        """Read and write USER, DATA0 and DATA1 with wlink (WCH-Link) or
+        minichlink: a tuple of read() -> (rdpr, user, data0, data1) and
+        write(user, data0, data1), which also resets the chip so that it
+        loads them."""
+        run = Ch32vPlatform._run_tool
+        if tool == "wlink":
+            cmd = [os.path.join(package_dir, "wlink")] + list(flags) + ["-q", "option-bytes"]
+
+            def read():
+                try:
+                    out = run(cmd)
+                except RuntimeError as e:
+                    if "unrecognized subcommand" in str(e):
+                        raise RuntimeError(
+                            "this tool-wlink has no option-bytes command; update the "
+                            "platform packages (pio pkg update)")
+                    raise
+                m = re.search(r"RDPR 0x(\w+) USER 0x(\w+) DATA0 0x(\w+) DATA1 0x(\w+)", out)
+                if not m:
+                    raise RuntimeError("could not read the option bytes: %s" % out.strip())
+                return tuple(int(x, 16) for x in m.groups())
+
+            def write(user, data0, data1):
+                run(cmd + ["--user", "0x%02X" % user, "--data0", "0x%02X" % data0,
+                           "--data1", "0x%02X" % data1])
+            return read, write
+        if tool == "minichlink":
+            # like the split: read all 16 bytes, write them back with "-w <file> option"
+            cmd = [os.path.join(package_dir, "minichlink")] + list(flags)
+
+            def read_all():
+                line = run(cmd + ["-r", "+", "option", "16"]).splitlines()[-1]
+                data = bytes(int(b, 16) for b in line.split(":", 1)[1].split())
+                if len(data) != 16:
+                    raise RuntimeError("could not read the option bytes: %s" % line)
+                return data
+
+            def read():
+                data = read_all()
+                return data[0], data[2], data[4], data[6]
+
+            def write(user, data0, data1):
+                data = bytearray(read_all())
+                for i, value in ((2, user), (4, data0), (6, data1)):
+                    data[i], data[i + 1] = value, value ^ 0xFF
+                for i in range(8, 16, 2):  # WRP0-3: keep valid pairs
+                    if data[i] ^ data[i + 1] != 0xFF:
+                        data[i], data[i + 1] = 0xFF, 0x00
+                fd, path = tempfile.mkstemp(suffix=".bin")
+                try:
+                    with os.fdopen(fd, "wb") as f:
+                        f.write(data)
+                    run(cmd + ["-w", path, "option"])
+                finally:
+                    os.remove(path)
+                run(cmd + ["-b"])
+                if read()[1:] != (user, data0, data1):
+                    raise RuntimeError("the option bytes do not hold the new values")
+            return read, write
+        raise ValueError("setting the option bytes is not supported with %s" % tool)
 
     @staticmethod
     def set_memory_split(tool, mode, splits):
