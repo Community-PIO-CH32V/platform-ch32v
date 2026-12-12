@@ -14,6 +14,7 @@
 
 import sys
 import os
+import shlex
 import struct
 from typing import List
 
@@ -195,6 +196,29 @@ debug_tools = board_config.get("debug.tools", {})
 upload_actions = []
 upload_target = target_elf
 
+def _minichlink_board_flags():
+    """board_upload.minichlink_flags as a list; from platformio.ini it may
+    also be given as one string ("-c 0x1209b803 -W 60")"""
+    flags = board_config.get("upload.minichlink_flags", [])
+    if isinstance(flags, str):
+        return shlex.split(flags)
+    return [str(f) for f in flags]
+
+
+def _probe_tool_flags(tool):
+    """Command line flags for the probe tools the platform runs itself (the
+    flash/RAM split check, the option bytes): the board's minichlink_flags
+    and, when the tool is also the upload tool, the project's upload_flags
+    (e.g. "-c ardulink" for minichlink, "--device <serial>" for wlink). With
+    upload_protocol = wch-link the upload_flags are OpenOCD's and do not
+    apply to wlink."""
+    flags = _minichlink_board_flags() if tool == "minichlink" else []
+    if (tool, upload_protocol) in (("wlink", "wlink"), ("minichlink", "minichlink"),
+                                   ("wchisp", "isp")) and env.get("UPLOAD_FLAGS"):
+        flags += [str(a) for a in env.subst_list("$UPLOAD_FLAGS")[0]]
+    return flags
+
+
 if upload_protocol in debug_tools and upload_protocol != "minichlink":
     openocd_args = [
         "-c",
@@ -243,7 +267,7 @@ elif upload_protocol == "minichlink":
         # Also used by the other minichlink targets (erase, SDI printf, ...).
         # PlatformIO itself puts the project's upload_flags in front of
         # UPLOADERFLAGS, so they must not be added here as well.
-        UPLOADERFLAGS=list(board_config.get("upload.minichlink_flags", [])),
+        UPLOADERFLAGS=_minichlink_board_flags(),
         UPLOADERPOSTFLAGS="%s -b" % str(flash_start), # address, (re)boot from halt
         UPLOADCMD="$UPLOADER $UPLOADERFLAGS -w $SOURCE $UPLOADERPOSTFLAGS",
     )
@@ -386,7 +410,7 @@ def _check_memory_split(target, source, env):
         return
     split_tool = platform.memory_split_tool(
         tool, platform.get_package_dir(package) or "",
-        board_config.get("upload.minichlink_flags", []) if tool == "minichlink" else ())
+        _probe_tool_flags(tool))
     try:
         message = platform.set_memory_split(split_tool, mode, splits)
     except Exception as exc:  # e.g. an older WCH-Link firmware or no chip
@@ -401,6 +425,79 @@ def _check_memory_split(target, source, env):
               "the code behind it runs slower." % (firmware_size, zero_wait // 1024))
 
 env.AddPreAction("upload", env.VerboseAction(_check_memory_split, "Checking the flash/RAM split"))
+
+#
+# Target: Set Option Bytes (pio run -t optionbytes, alias "fuses" as in
+# atmelavr). Writes the USER settings and DATA0/DATA1 from
+# board_optionbytes.* in platformio.ini, e.g.
+#   board_optionbytes.rst_mode = gpio
+# Only the bits of the given settings change; without settings it shows the
+# current option bytes. Unlike the flash/RAM split, uploads never set them.
+#
+
+
+def _option_bytes(target, source, env):
+    series = board_config.get("build.series", "")
+    settings = dict(board_config.get("optionbytes", {}) or {})
+    if platform.option_byte_fields(series) is None:
+        sys.stderr.write("Error: setting the option bytes is not supported for the %s series.\n"
+                         % series)
+        env.Exit(1)
+    try:
+        mask, bits, data0, data1 = platform.requested_option_bytes(series, settings)
+    except ValueError as exc:
+        sys.stderr.write("Error: %s.\n" % exc)
+        env.Exit(1)
+    if upload_protocol in ("wch-link", "wlink"):
+        tool, package = "wlink", "tool-wlink"
+    elif upload_protocol == "minichlink":
+        tool, package = "minichlink", "tool-minichlink"
+    else:
+        sys.stderr.write("Error: setting the option bytes needs a debug probe "
+                         "(upload_protocol = wlink, wch-link or minichlink), not %s.\n"
+                         % upload_protocol)
+        env.Exit(1)
+    read, write = platform.option_bytes_tool(
+        tool, platform.get_package_dir(package) or "",
+        _probe_tool_flags(tool))
+    try:
+        rdpr, user, old_data0, old_data1 = read()
+    except Exception as exc:
+        sys.stderr.write("Error: could not read the option bytes: %s\n" % exc)
+        env.Exit(1)
+    new_user = (user & ~mask) | bits
+    new_data0 = old_data0 if data0 is None else data0
+    new_data1 = old_data1 if data1 is None else data1
+    old_desc = platform.describe_user_byte(series, user)
+    new_desc = platform.describe_user_byte(series, new_user)
+    width = max([len(s) for s in old_desc] + [len("DATA0 = 0x00")])
+    print("Option bytes%s:" % ("" if settings else " (no board_optionbytes.* settings)"))
+    rows = [("USER = 0x%02X" % user, "USER = 0x%02X" % new_user)]
+    rows += list(zip(old_desc, new_desc))
+    rows += [("DATA0 = 0x%02X" % old_data0, "DATA0 = 0x%02X" % new_data0),
+             ("DATA1 = 0x%02X" % old_data1, "DATA1 = 0x%02X" % new_data1)]
+    for old, new in rows:
+        print(("  %-*s%s" % (width + 2, old, "" if old == new else "-> " + new)).rstrip())
+    if (new_user, new_data0, new_data1) == (user, old_data0, old_data1):
+        print("Nothing to change." if settings else
+              "Set them with board_optionbytes.<name> in platformio.ini.")
+        return
+    if rdpr != 0xA5:
+        sys.stderr.write("Error: the flash is read-protected; run the disable_flash_protection "
+                         "task first.\n")
+        env.Exit(1)
+    try:
+        write(new_user, new_data0, new_data1)
+    except Exception as exc:
+        sys.stderr.write("Error: could not write the option bytes: %s\n" % exc)
+        env.Exit(1)
+    print("Written; the chip was reset to load them.")
+
+
+option_bytes_action = env.VerboseAction(_option_bytes, "Setting Option Bytes")
+env.AddPlatformTarget("optionbytes", None, option_bytes_action, "Set Option Bytes")
+# "fuses" as in atmelavr, without a second entry in the IDE's task list
+env.AlwaysBuild(env.Alias("fuses", None, option_bytes_action))
 
 #
 # Target: Disable / Enable / Check Code Read Protection, Erase
@@ -424,6 +521,10 @@ def generate_wlink_action(args: List[str], action_name:str):
         "wlink"
     )
     cmd = ["\"%s\"" % wchisp_path]
+    # the project's upload_flags (e.g. --device <serial>) when wlink is the
+    # upload tool; with wch-link they are OpenOCD's
+    if upload_protocol == "wlink":
+        cmd.append("$UPLOADERFLAGS")
     cmd.extend(args)
     return env.VerboseAction(" ".join(cmd), action_name)
 
@@ -433,6 +534,8 @@ def generate_wchisp_action(args: List[str], action_name:str):
         "wchisp"
     )
     cmd = ["\"%s\"" % wchisp_path]
+    if upload_protocol == "isp":
+        cmd.append("$UPLOADERFLAGS")
     cmd.extend(args)
     return env.VerboseAction(" ".join(cmd), action_name)
 
