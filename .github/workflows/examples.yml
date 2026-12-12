@@ -107,13 +107,14 @@ jobs:
           python-version: "3.10"
       # The toolchain and frameworks, one cache per OS and family (see "cache" above), as the repository has
       # 10 GB of cache in total. platform.json and platform.py define the package versions, so a change there
-      # starts with a fresh download.
+      # starts with a fresh download. runner.arch as well: runner.os is "macOS" on both the Intel and the
+      # Apple Silicon runner, which then shared one cache with the other one's binaries.
       - name: Restore PlatformIO packages
         id: cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.platformio/packages
-          key: pio-packages-${{ runner.os }}-${{ matrix.group.cache }}-${{ hashFiles('platform.json', 'platform.py') }}
+          key: pio-packages-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group.cache }}-${{ hashFiles('platform.json', 'platform.py') }}
       - name: Install dependencies
         run: |
           pip install -U https://github.com/platformio/platformio/archive/develop.zip
