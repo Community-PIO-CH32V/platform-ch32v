@@ -215,6 +215,36 @@ class Ch32vPlatform(PlatformBase):
                 result[key] = self._add_default_debug_tools(result[key])
         return result
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._use_host_packages(util.get_systype())
+
+    def _use_host_packages(self, sys_type):
+        """Put this host's builds of the OS-specific packages into
+        self.packages. platform.json can only name one build, the Windows one,
+        and configure_default_packages() runs for a project only: without
+        this, "pio pkg install --platform" (CI) and "pio pkg update" installed
+        the Windows builds on every OS, and the first project build then
+        downloaded this host's builds on top."""
+        for package, versions in (("tool-openocd-riscv-wch", Ch32vPlatform.openocd_tool),
+                                  ("tool-wlink", Ch32vPlatform.wlink_tool),
+                                  ("tool-wchisp", Ch32vPlatform.wchisp_tool),
+                                  ("tool-minichlink", Ch32vPlatform.minichlink_tool)):
+            if sys_type in versions:
+                self.packages[package]["version"] = versions[sys_type]
+        if sys_type not in Ch32vPlatform.wlink_tool:
+            # no wlink build for this host: not the Windows one from platform.json
+            self.packages["tool-wlink"]["optional"] = True
+        if sys_type in Ch32vPlatform.riscv_toolchain:
+            self.packages["toolchain-riscv"]["version"] = (
+                Ch32vPlatform.riscv_toolchain[sys_type]
+                + Ch32vPlatform.gcc_branches[Ch32vPlatform.default_gcc_version.get(sys_type, "8")])
+        elif sys_type in Ch32vPlatform.xpack_toolchain:
+            # no WCH toolchain for this host: projects default to xPack here
+            self.packages["toolchain-riscv-xpack"]["version"] = Ch32vPlatform.xpack_toolchain[sys_type]
+            self.packages["toolchain-riscv-xpack"]["optional"] = False
+            self.packages["toolchain-riscv"]["optional"] = True
+
     def configure_default_packages(self, variables, targets):
         sys_type = util.get_systype()
         # until toolchain is not yet approved in PIO registry: redirect packages at will here
@@ -223,26 +253,17 @@ class Ch32vPlatform(PlatformBase):
         # The GCC version is the branch of the toolchain repository; GCC 8 is
         # the default branch. "board_build.gcc_version = 12" in platformio.ini
         # selects another version, e.g. if a project does not build with GCC 15.
-        # WCH's OpenOCD, one commit of its OS branch (other systems keep the
-        # registry version from platform.json). This must come before the
+        # The OS builds of OpenOCD, wlink, wchisp and minichlink are already
+        # set, in __init__ (_use_host_packages). That has to stay before the
         # first board_config() call: the board manifest is cached with its
         # debug tools, whose OpenOCD paths (-s .../bin, -s .../scripts) are
-        # looked up with the package version set here. With the registry
-        # version, the installed OpenOCD is not found, the paths come out
-        # relative, and uploads fail with "Can't find wch-riscv.cfg".
-        if sys_type in Ch32vPlatform.openocd_tool:
-            self.packages["tool-openocd-riscv-wch"]["version"] = Ch32vPlatform.openocd_tool[sys_type]
-        # The OS builds of wchisp and minichlink, set whether or not this env
-        # uses them: for any upload target, PlatformIO's own
+        # looked up with the package version. With the registry version from
+        # platform.json, the installed OpenOCD is not found, the paths come
+        # out relative, and uploads fail with "Can't find wch-riscv.cfg".
+        # wchisp and minichlink need theirs whether or not this env uses
+        # them: for any upload target, PlatformIO's own
         # configure_default_packages() makes every "uploader" package
-        # mandatory, and one without its version set here was installed from
-        # platform.json -- for minichlink the package repository's default
-        # branch, which has no binary, over the working package; for wchisp
-        # the Windows build on every OS.
-        for package, versions in (("tool-wchisp", Ch32vPlatform.wchisp_tool),
-                                  ("tool-minichlink", Ch32vPlatform.minichlink_tool)):
-            if sys_type in versions:
-                self.packages[package]["version"] = versions[sys_type]
+        # mandatory.
         board = variables.get("board")
         board_cfg = self.board_config(board) if board else {}
         march = variables.get("board_build.march") or board_cfg.get("build.march", "")
@@ -296,8 +317,8 @@ class Ch32vPlatform(PlatformBase):
             self.packages["tool-minichlink"]["optional"] = False
         #elif variables.get("upload_protocol", default_protocol) == "wlink":
         # Always update the link to the tool-wlink tool, because for all uploads we want to have the "Enable SDI Print" available
-        self.packages["tool-wlink"]["optional"] = False
-        self.packages["tool-wlink"]["version"] = Ch32vPlatform.wlink_tool[sys_type]
+        if sys_type in Ch32vPlatform.wlink_tool:
+            self.packages["tool-wlink"]["optional"] = False
         # mklittlefs, only when a filesystem image is actually being built.
         # Leaving it optional otherwise means the great majority of builds,
         # which have no data/ directory, never download it.
