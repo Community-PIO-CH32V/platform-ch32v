@@ -689,9 +689,9 @@ class Ch32vPlatform(PlatformBase):
     # third u32 of the config registers wchisp reads and writes through the
     # bootloader). From the datasheets' "user non-volatile configuration
     # information" tables (CH585/CH584 V1.6, CH583/CH582/CH581 V1.8,
-    # CH592/CH591 V1.7, CH572/CH570 V1.1, CH569/CH565): the CH58x and CH59x
-    # have the bits of the CH585 without the watchdog (bit 5 reserved); so do
-    # the CH571/CH573 per wchisp. name -> (mask in USER_CFG, {value: bits})
+    # CH592/CH591 V1.7, CH573/CH571 V1.12, CH572/CH570 V1.1, CH569/CH565):
+    # the CH58x, CH59x and CH571/CH573 have the bits of the CH585 without the
+    # watchdog (bit 5 reserved). name -> (mask in USER_CFG, {value: bits})
     CH5XX_CONFIG_FIELDS = {
         "rst_mode": (0x08, {"reset": 0x08, "gpio": 0x00}),
         "debug": (0x10, {"yes": 0x10, "no": 0x00}),
