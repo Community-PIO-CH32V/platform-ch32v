@@ -565,8 +565,10 @@ class Ch32vPlatform(PlatformBase):
         return (lambda: mode_of(read_option_bytes()[2]), write, lambda: run(cmd + ["-b"]))
 
     # User option byte settings (board_optionbytes.<name> in platformio.ini),
-    # with the names and bits of WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...):
-    # name -> (mask in the USER byte, {value: bits}). The code flash/SRAM split
+    # from the "User option bytes" tables of the reference manuals (CH32V003
+    # V1.9, CH32V00X V1.6, CH32L103 V1.6, CH32FV2x_V3x V2.5) and the names of
+    # WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the USER
+    # byte, {value: bits}). The code flash/SRAM split
     # of the CH32V20x/V30x is not one of them: uploads set it from
     # board_upload.maximum_size / maximum_ram_size.
     OPTION_BYTE_FIELDS = {
@@ -576,7 +578,8 @@ class Ch32vPlatform(PlatformBase):
         "rst_mode": (0x18, {"reset_128us": 0x00, "reset_1ms": 0x08,
                             "reset_12ms": 0x10, "gpio": 0x18}),
         "start_mode": (0x20, {"user": 0x00, "bootloader": 0x20}),
-        "can_busoff": (0x20, {"mode1": 0x20, "mode2": 0x00}),
+        # CH32L103 CFGCANM: faster bus-off recovery, or as the CAN protocol says
+        "can_busoff": (0x20, {"fast": 0x20, "standard": 0x00}),
     }
 
     @staticmethod
@@ -584,9 +587,9 @@ class Ch32vPlatform(PlatformBase):
         """The USER settings of a series (board build.series), or None if the
         platform cannot write its option bytes"""
         series = (series or "").lower()
-        if series == "ch32v003":
-            return ["iwdg", "stop_reset", "standby_reset", "rst_mode", "start_mode"]
-        if series in ("ch32v002", "ch32v004", "ch32v005", "ch32v006", "ch32v007", "ch32m007"):
+        # USER bit 1 is reserved on the CH32V003 and CH32V00x (no Stop mode reset)
+        if series in ("ch32v003", "ch32v002", "ch32v004", "ch32v005", "ch32v006", "ch32v007",
+                      "ch32m007"):
             return ["iwdg", "standby_reset", "rst_mode", "start_mode"]
         if series == "ch32x035":
             return ["iwdg", "stop_reset", "standby_reset", "rst_mode"]
