@@ -176,18 +176,18 @@ class Ch32vPlatform(PlatformBase):
         # Windows. Both systypes get the x86 build: the x64 build of 0.1.2
         # fails with a driver error on Windows, and x86 works against the WCH
         # drivers as well.
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-linux",
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261209-mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_arm64"
     }
     # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
     # tool-wchisp in the same way as wlink above. The binaries come from
