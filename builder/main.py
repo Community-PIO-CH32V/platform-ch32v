@@ -14,6 +14,7 @@
 
 import sys
 import os
+import struct
 from typing import List
 
 from platformio import util
@@ -325,9 +326,31 @@ env.AddPlatformTarget("upload", upload_target, upload_actions, "Upload")
 # (CH32V303RC/VC, V307, V317, V203RB, V208), the option bytes decide how much
 # of it is flash and how much RAM. A firmware linked for another split does
 # not start (e.g. its stack is in RAM the chip does not have), so the upload
-# sets the split that matches board_upload.maximum_size / maximum_ram_size.
+# sets the split that matches board_upload.maximum_ram_size. The flash of a
+# split is its zero-wait part; the code flash goes on behind it (slower), so
+# board_upload.maximum_size may be anything up to upload.code_flash_size.
 # board_upload.set_memory_split = no leaves the chip's split alone.
 #
+def _flash_image_size(elf_path):
+    """Bytes of flash the firmware occupies: the end of its last load segment
+    below the RAM (0x20000000), from the ELF32 program headers; 0 if unknown."""
+    try:
+        with open(elf_path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return 0
+    if data[:5] != b"\x7fELF\x01":
+        return 0
+    phoff, = struct.unpack_from("<I", data, 28)
+    phentsize, phnum = struct.unpack_from("<HH", data, 42)
+    end = 0
+    for i in range(phnum):
+        p_type, _, _, paddr, filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
+        if p_type == 1 and filesz and paddr < 0x20000000:  # PT_LOAD in flash
+            end = max(end, (paddr & 0x00FFFFFF) + filesz)  # 0x0 and 0x08000000 alias
+    return end
+
+
 def _check_memory_split(target, source, env):
     splits = board_config.get("upload.memory_split", [])
     if not splits or str(board_config.get("upload.set_memory_split", "yes")).lower() in (
@@ -335,13 +358,16 @@ def _check_memory_split(target, source, env):
         return
     flash_size = int(board_config.get("upload.maximum_size"))
     ram_size = int(board_config.get("upload.maximum_ram_size"))
-    mode = platform.memory_split_mode(splits, flash_size, ram_size)
+    code_flash_size = board_config.get("upload.code_flash_size", None)
+    mode = platform.memory_split_mode(splits, flash_size, ram_size, code_flash_size)
     # each split once (the CH32V20x's modes 2 and 3 are the same), in mode order
     choices = ", ".join(dict.fromkeys("%d + %d" % (f, r) for f, r in splits))
     if mode is None:
         message = ("board_upload.maximum_size = %d and maximum_ram_size = %d are not one of "
-                   "the chip's flash/RAM splits (flash + RAM in bytes: %s)" % (
-                       flash_size, ram_size, choices))
+                   "the chip's flash/RAM splits (zero-wait flash + RAM in bytes: %s%s)" % (
+                       flash_size, ram_size, choices,
+                       "; the flash may be up to the %d bytes of code flash" % int(code_flash_size)
+                       if code_flash_size else ""))
         if board_config.get("build.ldscript", ""):
             sys.stderr.write("Warning: %s. Not changing the chip's split.\n" % message)
             return
@@ -368,6 +394,11 @@ def _check_memory_split(target, source, env):
         return
     if message:
         print(message)
+    zero_wait = int(splits[mode][0])
+    firmware_size = _flash_image_size(env.subst(os.path.join("$BUILD_DIR", "${PROGNAME}.elf")))
+    if firmware_size > zero_wait:
+        print("Note: the firmware (%d bytes) is larger than the %d KB of zero-wait flash; "
+              "the code behind it runs slower." % (firmware_size, zero_wait // 1024))
 
 env.AddPreAction("upload", env.VerboseAction(_check_memory_split, "Checking the flash/RAM split"))
 
@@ -515,6 +546,33 @@ if upload_protocol == "minichlink":
             "-p"
         ], "Disabling Flash Protection", is_minichlink),
         "Disable Flash Protection"
+    )
+
+if upload_protocol == "wlink":
+    # The chip loads its option bytes at reset: wlink's protect writes them,
+    # but its readback ("Read protected: false") shows the state loaded
+    # before. The reset makes the protection take effect, status shows it.
+    env.AddPlatformTarget(
+        "enable_flash_protection", None, [
+            generate_wlink_action(["protect"], "Enabling Flash Protection"),
+            generate_wlink_action(["reset"], "Resetting the MCU"),
+            generate_wlink_action(["status"], "Checking Flash Protection"),
+        ],
+        "Enable Flash Protection"
+    )
+    # removing the read protection erases the code flash (chip behavior)
+    env.AddPlatformTarget(
+        "disable_flash_protection", None, generate_wlink_action([
+            "unprotect"
+        ], "Disabling Flash Protection"),
+        "Disable Flash Protection"
+    )
+    # "wlink status" prints "Flash protected: true/false"
+    env.AddPlatformTarget(
+        "check_flash_protection", None, generate_wlink_action([
+            "status"
+        ], "Checking Flash Protection"),
+        "Check Flash Protection"
     )
 
 # Enable WLink options if tool installed or protocol selected.

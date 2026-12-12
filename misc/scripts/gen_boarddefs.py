@@ -572,13 +572,31 @@ def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[s
 # CH32V30x lots (128 KB + 192 KB) cannot be set through the WCH-Link and is
 # not listed. CH32V305 and CH32V303CB/RB have no split; the CH32V4x7's
 # (one bit) is not supported yet.
+#
+# The flash of a split is only its zero-wait part, which the chip copies from
+# the code flash into fast memory at reset. The code flash goes on behind it,
+# slower (non-zero-wait): "code_flash" in KB, from the datasheets (480 KB minus
+# the zero-wait size is the non-zero-wait area on the V208 and V30x, 224 KB
+# minus it on the V203). Firmware may use all of it; the split is chosen by the
+# RAM size. "flash" overrides the board's default maximum_size, in KB.
 MEMORY_SPLITS = {
     # CH32V303RC/VC, CH32V307RC/WC/VC, CH32V317
-    ("ch32v303rc", "ch32v303vc", "ch32v307", "ch32v317"):
-        [[192, 128], [224, 96], [256, 64], [288, 32]],
-    # CH32V20x_D8 (CH32V203RB) and CH32V20x_D8W (CH32V208)
-    ("ch32v203rb", "ch32v208"):
-        [[128, 64], [144, 48], [160, 32], [160, 32]],
+    ("ch32v303rc", "ch32v303vc", "ch32v307", "ch32v317"): {
+        "code_flash": 480,
+        "splits": [[192, 128], [224, 96], [256, 64], [288, 32]],
+    },
+    # CH32V20x_D8 (CH32V203RB)
+    ("ch32v203rb",): {
+        "code_flash": 224,
+        "splits": [[128, 64], [144, 48], [160, 32], [160, 32]],
+    },
+    # CH32V20x_D8W (CH32V208): 448 KB like WCH's projects (the BLE stack alone
+    # is ~144 KB); the last 32 KB are for data, e.g. the BLE bonding data
+    ("ch32v208",): {
+        "code_flash": 480,
+        "flash": 448,
+        "splits": [[128, 64], [144, 48], [160, 32], [160, 32]],
+    },
 }
 
 # Zephyr (framework-zephyr, upstream Zephyr) boards for chips that are exactly
@@ -664,10 +682,13 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
     # a framework the board lists, so list the old name too.
     if "ch32fun" in base_json["frameworks"]:
         base_json["frameworks"].append("ch32v003fun")
-    for prefixes, splits in MEMORY_SPLITS.items():
+    for prefixes, split_info in MEMORY_SPLITS.items():
         if chip_l.startswith(prefixes):
             base_json["upload"]["memory_split"] = [
-                [flash_kb * 1024, ram_kb * 1024] for flash_kb, ram_kb in splits]
+                [flash_kb * 1024, ram_kb * 1024] for flash_kb, ram_kb in split_info["splits"]]
+            base_json["upload"]["code_flash_size"] = split_info["code_flash"] * 1024
+            if "flash" in split_info:
+                base_json["upload"]["maximum_size"] = split_info["flash"] * 1024
     # special case some framework support and overrides
     if chip_l.startswith("ch32v003"):
         base_json["frameworks"].append("arduino")
