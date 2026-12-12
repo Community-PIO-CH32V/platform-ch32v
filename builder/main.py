@@ -465,6 +465,9 @@ def _ch5xx_config(series, settings):
     rows += list(zip(old_desc, new_desc))
     for old, new in rows:
         print(("  %-*s%s" % (width + 2, old, "" if old == new else "-> " + new)).rstrip())
+    warning = platform.check_ch5xx_config(series, new_cfg)
+    if warning:
+        sys.stderr.write("Warning: %s.\n" % warning)
     if new_cfg == user_cfg:
         print("Nothing to change." if settings else
               "Set them with board_optionbytes.<name> in platformio.ini.")

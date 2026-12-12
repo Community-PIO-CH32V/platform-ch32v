@@ -683,7 +683,7 @@ class Ch32vPlatform(PlatformBase):
     @staticmethod
     def _public_name(field):
         """The board_optionbytes name of a field: rst_mode_x035 -> rst_mode"""
-        return re.sub(r"_(x|ch)\d+$", "", field)
+        return re.sub(r"_(x\d+|ch\d+x?)$", "", field)
 
     # CH5xx: no option bytes, but a user configuration word (USER_CFG, the
     # third u32 of the config registers wchisp reads and writes through the
@@ -701,6 +701,13 @@ class Ch32vPlatform(PlatformBase):
         # with CFG_ROM_READ = 0x3A, which also gates the 2-wire debug
         "rst_pin_ch572": (0x10, {"pa7": 0x10, "pa8": 0x00}),
         "read_protection_ch572": (0x00FF0000, {"no": 0x003A0000, "yes": 0x00FF0000}),
+        # CH565/CH569 (datasheet table 2-2): reset pin PB15 at bit 4, debug at
+        # bit 5 (only usable with the reset pin off), the RAMX/zero-wait ROM
+        # split in USER_MEM and the reset on a core LOCKUP
+        "rst_mode_ch56x": (0x10, {"reset": 0x10, "gpio": 0x00}),
+        "debug_ch56x": (0x20, {"yes": 0x20, "no": 0x00}),
+        "lockup_reset_ch56x": (0x20000000, {"yes": 0x20000000, "no": 0x00}),
+        "ramx_ch56x": (0xC0000000, {"32k": 0x00000000, "64k": 0x40000000, "96k": 0x80000000}),
     }
 
     @staticmethod
@@ -713,6 +720,17 @@ class Ch32vPlatform(PlatformBase):
             return ["rst_mode", "debug", "bootloader", "read_protection"]
         if series == "ch572":
             return ["rst_mode", "rst_pin_ch572", "iwdg", "bootloader", "read_protection_ch572"]
+        if series == "ch56x":
+            return ["rst_mode_ch56x", "debug_ch56x", "bootloader", "read_protection",
+                    "lockup_reset_ch56x", "ramx_ch56x"]
+        return None
+
+    @staticmethod
+    def check_ch5xx_config(series, user_cfg):
+        """A warning for a USER_CFG the chip cannot use as intended, or None"""
+        if (series or "").lower() == "ch56x" and user_cfg & 0x30 == 0x30:
+            return ("on the CH565/CH569 the debug interface does not work while the reset pin is "
+                    "on; set board_optionbytes.rst_mode = gpio as well")
         return None
 
     @staticmethod
@@ -744,8 +762,8 @@ class Ch32vPlatform(PlatformBase):
             field_mask, values = Ch32vPlatform.CH5XX_CONFIG_FIELDS[field]
             value = next((v for v, b in values.items() if b == user_cfg & field_mask), None)
             if value is None:
-                # CH572: any CFG_ROM_READ but 0x3A protects
-                value = "yes" if field == "read_protection_ch572" else "?"
+                # CH572: any CFG_ROM_READ but 0x3A protects; CH56x: USER_MEM 11b is 96 KB
+                value = {"read_protection_ch572": "yes", "ramx_ch56x": "96k"}.get(field, "?")
             out.append("%s = %s" % (Ch32vPlatform._public_name(field), value))
         return out
 
