@@ -415,13 +415,12 @@ env.AddPreAction("upload", env.VerboseAction(_check_memory_split, "Checking the 
 def _option_bytes(target, source, env):
     series = board_config.get("build.series", "")
     settings = dict(board_config.get("optionbytes", {}) or {})
-    has_split = bool(board_config.get("upload.memory_split", []))
     if platform.option_byte_fields(series) is None:
         sys.stderr.write("Error: setting the option bytes is not supported for the %s series.\n"
                          % series)
         env.Exit(1)
     try:
-        mask, bits, data0, data1 = platform.requested_option_bytes(series, settings, has_split)
+        mask, bits, data0, data1 = platform.requested_option_bytes(series, settings)
     except ValueError as exc:
         sys.stderr.write("Error: %s.\n" % exc)
         env.Exit(1)

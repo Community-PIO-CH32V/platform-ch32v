@@ -566,9 +566,10 @@ class Ch32vPlatform(PlatformBase):
 
     # User option byte settings (board_optionbytes.<name> in platformio.ini),
     # from the "User option bytes" tables of the reference manuals (CH32V003
-    # V1.9, CH32V00X V1.6, CH32L103 V1.6, CH32FV2x_V3x V2.5) and the names of
-    # WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the USER
-    # byte, {value: bits}). The code flash/SRAM split
+    # V1.9, CH32V00X V1.6, CH32x103 V2.0, CH32FV2x_V3x V2.5, CH32V205 V1.3,
+    # CH32V407 V1.3, CH32H417 V1.5, CH32X035 V2.0, CH32L103 V1.6) and the
+    # names of WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the
+    # USER byte, {value: bits}). The code flash/SRAM split
     # of the CH32V20x/V30x is not one of them: uploads set it from
     # board_upload.maximum_size / maximum_ram_size.
     OPTION_BYTE_FIELDS = {
@@ -577,7 +578,14 @@ class Ch32vPlatform(PlatformBase):
         "standby_reset": (0x04, {"no": 0x04, "yes": 0x00}),
         "rst_mode": (0x18, {"reset_128us": 0x00, "reset_1ms": 0x08,
                             "reset_12ms": 0x10, "gpio": 0x18}),
+        # CH32X035: the reset pin (PA21/PC3/PB7, by package) on or off
+        "rst_mode_x035": (0x18, {"reset": 0x00, "gpio": 0x18}),
         "start_mode": (0x20, {"user": 0x00, "bootloader": 0x20}),
+        # CH32V103 PORCTR: power-on reset time
+        "por_time": (0x20, {"16ms": 0x20, "41ms": 0x00}),
+        # CH32H41x: the bootloader's keyless USART download and USBFS download
+        "usart_download": (0x80, {"yes": 0x80, "no": 0x00}),
+        "usbfs_download": (0x40, {"yes": 0x40, "no": 0x00}),
         # CH32L103 CFGCANM: faster bus-off recovery, or as the CAN protocol says
         "can_busoff": (0x20, {"fast": 0x20, "standard": 0x00}),
     }
@@ -585,26 +593,47 @@ class Ch32vPlatform(PlatformBase):
     @staticmethod
     def option_byte_fields(series):
         """The USER settings of a series (board build.series), or None if the
-        platform cannot write its option bytes"""
+        platform cannot write its option bytes (the CH5xx keep their
+        configuration elsewhere)"""
         series = (series or "").lower()
         # USER bit 1 is reserved on the CH32V003 and CH32V00x (no Stop mode reset)
         if series in ("ch32v003", "ch32v002", "ch32v004", "ch32v005", "ch32v006", "ch32v007",
                       "ch32m007"):
             return ["iwdg", "standby_reset", "rst_mode", "start_mode"]
         if series == "ch32x035":
-            return ["iwdg", "stop_reset", "standby_reset", "rst_mode"]
-        if series == "ch32l103":
+            return ["iwdg", "stop_reset", "standby_reset", "rst_mode_x035"]
+        if series in ("ch32l103", "ch32v205"):
             return ["iwdg", "stop_reset", "standby_reset", "can_busoff"]
-        if series in ("ch32v103", "ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307"):
+        if series == "ch32v103":
+            return ["iwdg", "stop_reset", "standby_reset", "por_time"]
+        if series in ("ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307", "ch32v4x7"):
+            return ["iwdg", "stop_reset", "standby_reset"]
+        if series == "ch32h417":
+            return ["iwdg", "usart_download", "usbfs_download"]
+        # no reference manual with the option bytes: the bits all CH32 share
+        if series.startswith("ch641"):
+            return ["iwdg", "standby_reset"]
+        if series.startswith("ch643") or series == "ch32x3x5":
             return ["iwdg", "stop_reset", "standby_reset"]
         return None
 
     @staticmethod
-    def requested_option_bytes(series, settings, has_split=False):
+    def option_byte_split_bits(series):
+        """USER bits that hold the code flash/SRAM split, which a raw
+        board_optionbytes.user does not change"""
+        series = (series or "").lower()
+        if series in ("ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307"):
+            return 0xE0
+        if series == "ch32v4x7":
+            return 0x40  # RAM_CODE_MOD
+        return 0x00
+
+    @staticmethod
+    def requested_option_bytes(series, settings):
         """From the board_optionbytes.* settings ({name: value}): the USER bits
         to change as (mask, bits), and DATA0 / DATA1 or None. Raises
         ValueError for unknown names or values. A raw "user" value sets all
-        bits, except the code flash/SRAM split (USER[7:5]) on chips with one."""
+        bits, except the code flash/SRAM split on chips with one."""
         fields = Ch32vPlatform.option_byte_fields(series)
         if fields is None:
             raise ValueError("setting the option bytes is not supported for the %s series" % series)
@@ -621,20 +650,23 @@ class Ch32vPlatform(PlatformBase):
 
         for name, value in settings.items():
             value = str(value).strip().lower()
+            if name == "rst_mode" and "rst_mode_x035" in fields:
+                name = "rst_mode_x035"
             if name in ("data0", "data1"):
                 data[name] = number(name, value)
             elif name == "user":
-                keep = 0xE0 if has_split else 0x00
+                keep = Ch32vPlatform.option_byte_split_bits(series)
                 mask, bits = mask | (0xFF & ~keep), (bits & keep) | (number(name, value) & ~keep)
             elif name in fields:
                 field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
                 if value not in values:
                     raise ValueError("board_optionbytes.%s = %s: use one of %s" % (
-                        name, value, ", ".join(values)))
+                        name.replace("_x035", ""), value, ", ".join(values)))
                 mask, bits = mask | field_mask, (bits & ~field_mask) | values[value]
             else:
                 raise ValueError("unknown setting board_optionbytes.%s; the %s series has %s" % (
-                    name, series, ", ".join(fields + ["user", "data0", "data1"])))
+                    name, series, ", ".join(
+                        [f.replace("_x035", "") for f in fields] + ["user", "data0", "data1"])))
         return mask, bits, data.get("data0"), data.get("data1")
 
     @staticmethod
@@ -644,7 +676,7 @@ class Ch32vPlatform(PlatformBase):
         for name in Ch32vPlatform.option_byte_fields(series) or []:
             field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
             value = next((v for v, b in values.items() if b == user & field_mask), "?")
-            out.append("%s = %s" % (name, value))
+            out.append("%s = %s" % (name.replace("_x035", ""), value))
         return out
 
     @staticmethod
