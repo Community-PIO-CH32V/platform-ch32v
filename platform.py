@@ -501,9 +501,11 @@ class Ch32vPlatform(PlatformBase):
     def _run_tool(cmd):
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
+            lines = (result.stderr or result.stdout).strip().splitlines() or [""]
+            # clap puts the reason first ("error: ..."), then usage hints
+            errors = [l for l in lines if l.lower().startswith("error:")]
             raise RuntimeError("%s failed: %s" % (
-                " ".join(os.path.basename(c) for c in cmd),
-                ((result.stderr or result.stdout).strip().splitlines() or [""])[-1]))
+                " ".join(os.path.basename(c) for c in cmd), (errors or lines)[-1 if not errors else 0]))
         return result.stdout.strip()
 
     @staticmethod
@@ -690,7 +692,14 @@ class Ch32vPlatform(PlatformBase):
             cmd = [os.path.join(package_dir, "wlink"), "-q", "option-bytes"]
 
             def read():
-                out = run(cmd)
+                try:
+                    out = run(cmd)
+                except RuntimeError as e:
+                    if "unrecognized subcommand" in str(e):
+                        raise RuntimeError(
+                            "this tool-wlink has no option-bytes command; update the "
+                            "platform packages (pio pkg update)")
+                    raise
                 m = re.search(r"RDPR 0x(\w+) USER 0x(\w+) DATA0 0x(\w+) DATA1 0x(\w+)", out)
                 if not m:
                     raise RuntimeError("could not read the option bytes: %s" % out.strip())
