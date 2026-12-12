@@ -124,18 +124,18 @@ class Ch32vPlatform(PlatformBase):
     # commit ids below with the new heads of those branches.
     minichlink_tool = {
         # Windows
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/f31f48c78c31e53f465752b2793ba033846920eb.zip", # windows
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/f31f48c78c31e53f465752b2793ba033846920eb.zip", # windows
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/1d11a9ccf66cf148d22ad297047edef59272979f.zip", # windows
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/1d11a9ccf66cf148d22ad297047edef59272979f.zip", # windows
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/611798e6c98a801ac12d0011069190c4503d8e9b.zip", # linux
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/cf5add85e707edae034c237676712f00db8f7eeb.zip", # linux
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/833847fda37954c4eef83215e04644acae673577.zip", # mac
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a8c527a7d9a435b46ad5027fcbb9dd0c2219de54.zip" # mac_arm64
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/9b2f155f0850a83b3968b78371dbb612dc2223e9.zip", # mac
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a2c62a5ddd5ab294a4a34bcf985de8a002728efc.zip" # mac_arm64
     }
     # WCH's OpenOCD from MounRiver Studio, as GitHub archives of one commit on
     # each OS branch of tool-openocd-riscv-wch (branch name in the comment).
@@ -368,9 +368,17 @@ class Ch32vPlatform(PlatformBase):
         ]
         minichlink_reset_cmds = [
             "define pio_reset_halt_target",
+            "   monitor reset halt",
+            # GDB doesn't know the monitor command changed the target: without
+            # this it showed the registers from before the reset
+            "   maintenance flush register-cache",
             "end",
             "define pio_reset_run_target",
+            "   monitor reset",
             "end",
+            # minichlink has no hardware watchpoints: with this, GDB uses
+            # software watchpoints (single steps) instead of failing
+            "set remote hardware-watchpoint-limit 0",
         ]
         init_cmds = [
             "set mem inaccessible-by-default off",
