@@ -123,18 +123,18 @@ class Ch32vPlatform(PlatformBase):
     # commit ids below with the new heads of those branches.
     minichlink_tool = {
         # Windows
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/ea9a6cff53d51a81aad7366bc22da073aceee2cd.zip", # windows
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/ea9a6cff53d51a81aad7366bc22da073aceee2cd.zip", # windows
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/f31f48c78c31e53f465752b2793ba033846920eb.zip", # windows
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/f31f48c78c31e53f465752b2793ba033846920eb.zip", # windows
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/6ef7151049a7c19f2ca956cced3accaeeb2fc61e.zip", # linux
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/611798e6c98a801ac12d0011069190c4503d8e9b.zip", # linux
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/88d17ff962b4a45118a0965ab3d6a5f6b8129703.zip", # mac
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a9dcfe81a9ed74cfa099771d6aac39c816baf653.zip" # mac_arm64
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/833847fda37954c4eef83215e04644acae673577.zip", # mac
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-minichlink/archive/a8c527a7d9a435b46ad5027fcbb9dd0c2219de54.zip" # mac_arm64
     }
     # WCH's OpenOCD from MounRiver Studio, as GitHub archives of one commit on
     # each OS branch of tool-openocd-riscv-wch (branch name in the comment).
