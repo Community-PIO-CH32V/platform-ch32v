@@ -14,6 +14,7 @@
 
 import sys
 import os
+import shlex
 import struct
 from typing import List
 
@@ -195,6 +196,29 @@ debug_tools = board_config.get("debug.tools", {})
 upload_actions = []
 upload_target = target_elf
 
+def _minichlink_board_flags():
+    """board_upload.minichlink_flags as a list; from platformio.ini it may
+    also be given as one string ("-c 0x1209b803 -W 60")"""
+    flags = board_config.get("upload.minichlink_flags", [])
+    if isinstance(flags, str):
+        return shlex.split(flags)
+    return [str(f) for f in flags]
+
+
+def _probe_tool_flags(tool):
+    """Command line flags for the probe tools the platform runs itself (the
+    flash/RAM split check, the option bytes): the board's minichlink_flags
+    and, when the tool is also the upload tool, the project's upload_flags
+    (e.g. "-c ardulink" for minichlink, "--device <serial>" for wlink). With
+    upload_protocol = wch-link the upload_flags are OpenOCD's and do not
+    apply to wlink."""
+    flags = _minichlink_board_flags() if tool == "minichlink" else []
+    if (tool, upload_protocol) in (("wlink", "wlink"), ("minichlink", "minichlink"),
+                                   ("wchisp", "isp")) and env.get("UPLOAD_FLAGS"):
+        flags += [str(a) for a in env.subst_list("$UPLOAD_FLAGS")[0]]
+    return flags
+
+
 if upload_protocol in debug_tools and upload_protocol != "minichlink":
     openocd_args = [
         "-c",
@@ -243,7 +267,7 @@ elif upload_protocol == "minichlink":
         # Also used by the other minichlink targets (erase, SDI printf, ...).
         # PlatformIO itself puts the project's upload_flags in front of
         # UPLOADERFLAGS, so they must not be added here as well.
-        UPLOADERFLAGS=list(board_config.get("upload.minichlink_flags", [])),
+        UPLOADERFLAGS=_minichlink_board_flags(),
         UPLOADERPOSTFLAGS="%s -b" % str(flash_start), # address, (re)boot from halt
         UPLOADCMD="$UPLOADER $UPLOADERFLAGS -w $SOURCE $UPLOADERPOSTFLAGS",
     )
@@ -386,7 +410,7 @@ def _check_memory_split(target, source, env):
         return
     split_tool = platform.memory_split_tool(
         tool, platform.get_package_dir(package) or "",
-        board_config.get("upload.minichlink_flags", []) if tool == "minichlink" else ())
+        _probe_tool_flags(tool))
     try:
         message = platform.set_memory_split(split_tool, mode, splits)
     except Exception as exc:  # e.g. an older WCH-Link firmware or no chip
@@ -435,7 +459,7 @@ def _option_bytes(target, source, env):
         env.Exit(1)
     read, write = platform.option_bytes_tool(
         tool, platform.get_package_dir(package) or "",
-        board_config.get("upload.minichlink_flags", []) if tool == "minichlink" else ())
+        _probe_tool_flags(tool))
     try:
         rdpr, user, old_data0, old_data1 = read()
     except Exception as exc:
@@ -497,6 +521,10 @@ def generate_wlink_action(args: List[str], action_name:str):
         "wlink"
     )
     cmd = ["\"%s\"" % wchisp_path]
+    # the project's upload_flags (e.g. --device <serial>) when wlink is the
+    # upload tool; with wch-link they are OpenOCD's
+    if upload_protocol == "wlink":
+        cmd.append("$UPLOADERFLAGS")
     cmd.extend(args)
     return env.VerboseAction(" ".join(cmd), action_name)
 
@@ -506,6 +534,8 @@ def generate_wchisp_action(args: List[str], action_name:str):
         "wchisp"
     )
     cmd = ["\"%s\"" % wchisp_path]
+    if upload_protocol == "isp":
+        cmd.append("$UPLOADERFLAGS")
     cmd.extend(args)
     return env.VerboseAction(" ".join(cmd), action_name)
 

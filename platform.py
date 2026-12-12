@@ -519,12 +519,12 @@ class Ch32vPlatform(PlatformBase):
         of the upload, which also makes the new split take effect."""
         run = Ch32vPlatform._run_tool
         if tool == "wlink":
-            cmd = [os.path.join(package_dir, "wlink"), "-q"]
+            cmd = [os.path.join(package_dir, "wlink")] + list(flags) + ["-q"]
             return (lambda: int(run(cmd + ["rom-ram-split"]).splitlines()[-1]),
                     lambda mode: run(cmd + ["rom-ram-split", str(mode)]),
                     lambda: run(cmd + ["reset"]))
         if tool == "wchisp":
-            cmd = [os.path.join(package_dir, "wchisp"), "config", "rom-ram-split"]
+            cmd = [os.path.join(package_dir, "wchisp")] + list(flags) + ["config", "rom-ram-split"]
             return (lambda: int(run(cmd).splitlines()[-1]),
                     lambda mode: run(cmd + [str(mode)]),
                     None)
@@ -689,7 +689,7 @@ class Ch32vPlatform(PlatformBase):
         loads them."""
         run = Ch32vPlatform._run_tool
         if tool == "wlink":
-            cmd = [os.path.join(package_dir, "wlink"), "-q", "option-bytes"]
+            cmd = [os.path.join(package_dir, "wlink")] + list(flags) + ["-q", "option-bytes"]
 
             def read():
                 try:
