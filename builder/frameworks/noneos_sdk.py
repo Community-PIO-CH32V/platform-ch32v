@@ -78,6 +78,32 @@ def render_linker_template(text: str, flags: dict, regions: list, stack_size: in
         stack_size=stack_size, **switches)
 
 
+# Kept in the ELF for the debugger only (not loaded, firmware.bin unchanged).
+# libgcc's __riscv_save_N / __riscv_restore_N (-msave-restore) return through
+# t0. Their CFI saying so is only in .eh_frame, which --gc-sections dropped:
+# GDB then took ra as their return address, and "finish" or "step" in a
+# function using them ended up in its caller. WCH's libgcc also has line info
+# for them, so "step" stopped inside them without a source file.
+DEBUG_SECTIONS = """
+	.eh_frame (INFO) :
+	{
+		KEEP(*(.eh_frame))
+	}
+	/DISCARD/ :
+	{
+		*libgcc.a:save-restore.o(.debug_info .debug_abbrev .debug_line .debug_line_str .debug_str .debug_aranges .debug_rnglists .debug_ranges)
+	}
+"""
+
+
+def add_debug_sections(script: str) -> str:
+    """Put DEBUG_SECTIONS at the end of the SECTIONS block, the script's last."""
+    end = script.rstrip().rfind("}")
+    if end < 0 or "SECTIONS" not in script:
+        return script
+    return script[:end] + DEBUG_SECTIONS + script[end:]
+
+
 def get_linker_script(mcu: str, core: str) -> str:
     default_ldscript = join(env.subst("$BUILD_DIR"), "Link.ld")
 
@@ -136,7 +162,7 @@ def get_linker_script(mcu: str, core: str) -> str:
         )
 
     with open(default_ldscript, "w") as fp:
-        fp.write(content)
+        fp.write(add_debug_sections(content))
 
     return default_ldscript
 
