@@ -548,6 +548,33 @@ if upload_protocol == "minichlink":
         "Disable Flash Protection"
     )
 
+if upload_protocol == "wlink":
+    # The chip loads its option bytes at reset: wlink's protect writes them,
+    # but its readback ("Read protected: false") shows the state loaded
+    # before. The reset makes the protection take effect, status shows it.
+    env.AddPlatformTarget(
+        "enable_flash_protection", None, [
+            generate_wlink_action(["protect"], "Enabling Flash Protection"),
+            generate_wlink_action(["reset"], "Resetting the MCU"),
+            generate_wlink_action(["status"], "Checking Flash Protection"),
+        ],
+        "Enable Flash Protection"
+    )
+    # removing the read protection erases the code flash (chip behavior)
+    env.AddPlatformTarget(
+        "disable_flash_protection", None, generate_wlink_action([
+            "unprotect"
+        ], "Disabling Flash Protection"),
+        "Disable Flash Protection"
+    )
+    # "wlink status" prints "Flash protected: true/false"
+    env.AddPlatformTarget(
+        "check_flash_protection", None, generate_wlink_action([
+            "status"
+        ], "Checking Flash Protection"),
+        "Check Flash Protection"
+    )
+
 # Enable WLink options if tool installed or protocol selected.
 if upload_protocol == "wlink" or platform.get_package_dir("tool-wlink") != "":
     env.AddPlatformTarget(
