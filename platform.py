@@ -176,18 +176,18 @@ class Ch32vPlatform(PlatformBase):
         # Windows. Both systypes get the x86 build: the x64 build of 0.1.2
         # fails with a driver error on Windows, and x86 works against the WCH
         # drivers as well.
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-windows",
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-windows",
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-linux",
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.23.261212-mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-mac_arm64"
     }
     # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
     # tool-wchisp in the same way as wlink above. The binaries come from
@@ -569,7 +569,7 @@ class Ch32vPlatform(PlatformBase):
     # User option byte settings (board_optionbytes.<name> in platformio.ini),
     # from the "User option bytes" tables of the reference manuals (CH32V003
     # V1.9, CH32V00X V1.6, CH32x103 V2.0, CH32FV2x_V3x V2.5, CH32V205 V1.3,
-    # CH32V407 V1.3, CH32H417 V1.5, CH32X035 V2.0, CH32L103 V1.6) and the
+    # CH32V407 V1.3, CH32H417 V1.5, CH32X035 V2.0, CH32X315 V1.2, CH32L103 V1.6, CH641 V1.4, CH643 V2.0) and the
     # names of WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the
     # USER byte, {value: bits}). The code flash/SRAM split
     # of the CH32V20x/V30x is not one of them: uploads set it from
@@ -582,6 +582,10 @@ class Ch32vPlatform(PlatformBase):
                             "reset_12ms": 0x10, "gpio": 0x18}),
         # CH32X035: the reset pin (PA21/PC3/PB7, by package) on or off
         "rst_mode_x035": (0x18, {"reset": 0x00, "gpio": 0x18}),
+        # CH32X315/X305 (RM V1.2): CFGRSTEN, the external reset pin, and
+        # START_MODE at bit 4; bits 2:1 are reserved (no Stop/Standby reset)
+        "rst_mode_x315": (0x08, {"reset": 0x00, "gpio": 0x08}),
+        "start_mode_x315": (0x10, {"user": 0x00, "bootloader": 0x10}),
         "start_mode": (0x20, {"user": 0x00, "bootloader": 0x20}),
         # CH32V103 PORCTR: power-on reset time
         "por_time": (0x20, {"16ms": 0x20, "41ms": 0x00}),
@@ -612,22 +616,27 @@ class Ch32vPlatform(PlatformBase):
             return ["iwdg", "stop_reset", "standby_reset"]
         if series == "ch32h417":
             return ["iwdg", "usart_download", "usbfs_download"]
-        # no reference manual with the option bytes: the bits all CH32 share
+        if series == "ch32x3x5":
+            return ["iwdg", "rst_mode_x315", "start_mode_x315", "usart_download", "usbfs_download"]
+        # CH641 (RM V1.4): no IWDG_SW, USER[1:0] reserved; PA6 as NRST
         if series.startswith("ch641"):
-            return ["iwdg", "standby_reset"]
-        if series.startswith("ch643") or series == "ch32x3x5":
-            return ["iwdg", "stop_reset", "standby_reset"]
+            return ["standby_reset", "rst_mode", "start_mode"]
+        # CH643 (RM V2.0): as the CH32X035, PC20 as reset pin
+        if series.startswith("ch643"):
+            return ["iwdg", "stop_reset", "standby_reset", "rst_mode_x035"]
         return None
 
     @staticmethod
     def option_byte_split_bits(series):
-        """USER bits that hold the code flash/SRAM split, which a raw
-        board_optionbytes.user does not change"""
+        """USER bits that a raw board_optionbytes.user does not change: the
+        code flash/SRAM split, and reserved bits that must keep their value"""
         series = (series or "").lower()
         if series in ("ch32v203", "ch32v208", "ch32v303", "ch32v305", "ch32v307"):
             return 0xE0
         if series == "ch32v4x7":
             return 0x40  # RAM_CODE_MOD
+        if series.startswith("ch641"):
+            return 0xC3  # reserved; 7:6 must stay 1
         return 0x00
 
     @staticmethod
@@ -652,8 +661,8 @@ class Ch32vPlatform(PlatformBase):
 
         for name, value in settings.items():
             value = str(value).strip().lower()
-            if name == "rst_mode" and "rst_mode_x035" in fields:
-                name = "rst_mode_x035"
+            # several chips share a setting name with different bits
+            name = next((f for f in fields if Ch32vPlatform._public_name(f) == name), name)
             if name in ("data0", "data1"):
                 data[name] = number(name, value)
             elif name == "user":
@@ -663,13 +672,18 @@ class Ch32vPlatform(PlatformBase):
                 field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
                 if value not in values:
                     raise ValueError("board_optionbytes.%s = %s: use one of %s" % (
-                        name.replace("_x035", ""), value, ", ".join(values)))
+                        Ch32vPlatform._public_name(name), value, ", ".join(values)))
                 mask, bits = mask | field_mask, (bits & ~field_mask) | values[value]
             else:
                 raise ValueError("unknown setting board_optionbytes.%s; the %s series has %s" % (
                     name, series, ", ".join(
-                        [f.replace("_x035", "") for f in fields] + ["user", "data0", "data1"])))
+                        [Ch32vPlatform._public_name(f) for f in fields] + ["user", "data0", "data1"])))
         return mask, bits, data.get("data0"), data.get("data1")
+
+    @staticmethod
+    def _public_name(field):
+        """The board_optionbytes name of a field: rst_mode_x035 -> rst_mode"""
+        return re.sub(r"_x\d+$", "", field)
 
     @staticmethod
     def describe_user_byte(series, user):
@@ -678,7 +692,7 @@ class Ch32vPlatform(PlatformBase):
         for name in Ch32vPlatform.option_byte_fields(series) or []:
             field_mask, values = Ch32vPlatform.OPTION_BYTE_FIELDS[name]
             value = next((v for v, b in values.items() if b == user & field_mask), "?")
-            out.append("%s = %s" % (name.replace("_x035", ""), value))
+            out.append("%s = %s" % (Ch32vPlatform._public_name(name), value))
         return out
 
     @staticmethod
