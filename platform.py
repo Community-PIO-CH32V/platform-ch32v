@@ -683,7 +683,99 @@ class Ch32vPlatform(PlatformBase):
     @staticmethod
     def _public_name(field):
         """The board_optionbytes name of a field: rst_mode_x035 -> rst_mode"""
-        return re.sub(r"_x\d+$", "", field)
+        return re.sub(r"_(x|ch)\d+$", "", field)
+
+    # CH5xx: no option bytes, but a user configuration word (USER_CFG, the
+    # third u32 of the config registers wchisp reads and writes through the
+    # bootloader). From the datasheets' "user non-volatile configuration
+    # information" tables (CH585/CH584 V1.6, CH572/CH570 V1.1); the CH58x,
+    # CH59x and CH571/CH573 entries of wchisp describe the same bits as the
+    # CH585 without the watchdog. name -> (mask in USER_CFG, {value: bits})
+    CH5XX_CONFIG_FIELDS = {
+        "rst_mode": (0x08, {"reset": 0x08, "gpio": 0x00}),
+        "debug": (0x10, {"yes": 0x10, "no": 0x00}),
+        "iwdg": (0x20, {"software": 0x00, "hardware": 0x20}),
+        "bootloader": (0x40, {"yes": 0x40, "no": 0x00}),
+        "read_protection": (0x80, {"no": 0x80, "yes": 0x00}),
+        # CH570/CH572: the reset pin is PA7 or PA8; readout is allowed only
+        # with CFG_ROM_READ = 0x3A, which also gates the 2-wire debug
+        "rst_pin_ch572": (0x10, {"pa7": 0x10, "pa8": 0x00}),
+        "read_protection_ch572": (0x00FF0000, {"no": 0x003A0000, "yes": 0x00FF0000}),
+    }
+
+    @staticmethod
+    def ch5xx_config_fields(series):
+        """The USER_CFG settings of a CH5xx series, or None"""
+        series = (series or "").lower()
+        if series == "ch585":
+            return ["rst_mode", "debug", "iwdg", "bootloader", "read_protection"]
+        if series in ("ch58x", "ch59x", "ch57x"):
+            return ["rst_mode", "debug", "bootloader", "read_protection"]
+        if series == "ch572":
+            return ["rst_mode", "rst_pin_ch572", "iwdg", "bootloader", "read_protection_ch572"]
+        return None
+
+    @staticmethod
+    def requested_ch5xx_config(series, settings):
+        """From the board_optionbytes.* settings: the USER_CFG bits to change
+        as (mask, bits). Raises ValueError for unknown names or values."""
+        fields = Ch32vPlatform.ch5xx_config_fields(series)
+        if fields is None:
+            raise ValueError("the %s series has no configuration the platform can set" % series)
+        mask = bits = 0
+        for name, value in settings.items():
+            value = str(value).strip().lower()
+            field = next((f for f in fields if Ch32vPlatform._public_name(f) == name), None)
+            if field is None:
+                raise ValueError("unknown setting board_optionbytes.%s; the %s series has %s" % (
+                    name, series, ", ".join(Ch32vPlatform._public_name(f) for f in fields)))
+            field_mask, values = Ch32vPlatform.CH5XX_CONFIG_FIELDS[field]
+            if value not in values:
+                raise ValueError("board_optionbytes.%s = %s: use one of %s" % (
+                    name, value, ", ".join(values)))
+            mask, bits = mask | field_mask, (bits & ~field_mask) | values[value]
+        return mask, bits
+
+    @staticmethod
+    def describe_ch5xx_config(series, user_cfg):
+        """The settings of a USER_CFG word, as "name = value" strings"""
+        out = []
+        for field in Ch32vPlatform.ch5xx_config_fields(series) or []:
+            field_mask, values = Ch32vPlatform.CH5XX_CONFIG_FIELDS[field]
+            value = next((v for v, b in values.items() if b == user_cfg & field_mask), None)
+            if value is None:
+                # CH572: any CFG_ROM_READ but 0x3A protects
+                value = "yes" if field == "read_protection_ch572" else "?"
+            out.append("%s = %s" % (Ch32vPlatform._public_name(field), value))
+        return out
+
+    @staticmethod
+    def ch5xx_config_tool(package_dir, flags=()):
+        """Read and write the CH5xx config registers with wchisp through the
+        bootloader: a tuple of read() -> bytes (the 12 bytes of RESERVED,
+        WPROTECT, USER_CFG) and write(bytes), which also resets the chip so
+        that it leaves the bootloader and loads them."""
+        run = Ch32vPlatform._run_tool
+        cmd = [os.path.join(package_dir, "wchisp")] + list(flags)
+
+        def read():
+            out = run(cmd + ["config", "info"])
+            m = re.search(r"Current config registers: ([0-9a-fA-F]+)", out)
+            if not m or len(m.group(1)) < 24:
+                raise RuntimeError("could not read the config registers: %s" % out.strip())
+            return bytes.fromhex(m.group(1)[:24])
+
+        def write(raw):
+            try:
+                run(cmd + ["config", "set", raw.hex()])
+            except RuntimeError as e:
+                if "not yet implemented" in str(e) or "unimplemented" in str(e):
+                    raise RuntimeError("this tool-wchisp cannot set the config registers; "
+                                       "update the platform packages (pio pkg update)")
+                raise
+            run(cmd + ["reset"])
+
+        return read, write
 
     @staticmethod
     def describe_user_byte(series, user):

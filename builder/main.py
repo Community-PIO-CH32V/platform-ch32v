@@ -436,9 +436,54 @@ env.AddPreAction("upload", env.VerboseAction(_check_memory_split, "Checking the 
 #
 
 
+_ISP_HINT = ("Is the chip in its bootloader? Hold BOOT (the download pin) while connecting "
+             "USB; the bootloader leaves after about 10 s without a command.")
+
+
+def _ch5xx_config(series, settings):
+    """optionbytes on the CH5xx: USER_CFG through the bootloader with wchisp,
+    whatever the upload_protocol (no debug probe can write it)"""
+    try:
+        mask, bits = platform.requested_ch5xx_config(series, settings)
+    except ValueError as exc:
+        sys.stderr.write("Error: %s.\n" % exc)
+        env.Exit(1)
+    read, write = platform.ch5xx_config_tool(
+        platform.get_package_dir("tool-wchisp") or "", _probe_tool_flags("wchisp"))
+    try:
+        raw = read()
+    except Exception as exc:
+        sys.stderr.write("Error: could not read the configuration: %s\n%s\n" % (exc, _ISP_HINT))
+        env.Exit(1)
+    user_cfg = struct.unpack_from("<I", raw, 8)[0]
+    new_cfg = (user_cfg & ~mask) | bits
+    old_desc = platform.describe_ch5xx_config(series, user_cfg)
+    new_desc = platform.describe_ch5xx_config(series, new_cfg)
+    width = max(len(s) for s in old_desc + ["USER_CFG = 0x00000000"])
+    print("Configuration%s:" % ("" if settings else " (no board_optionbytes.* settings)"))
+    rows = [("USER_CFG = 0x%08X" % user_cfg, "USER_CFG = 0x%08X" % new_cfg)]
+    rows += list(zip(old_desc, new_desc))
+    for old, new in rows:
+        print(("  %-*s%s" % (width + 2, old, "" if old == new else "-> " + new)).rstrip())
+    if new_cfg == user_cfg:
+        print("Nothing to change." if settings else
+              "Set them with board_optionbytes.<name> in platformio.ini.")
+        return
+    new_raw = bytearray(raw)
+    struct.pack_into("<I", new_raw, 8, new_cfg)
+    try:
+        write(bytes(new_raw))
+    except Exception as exc:
+        sys.stderr.write("Error: could not write the configuration: %s\n%s\n" % (exc, _ISP_HINT))
+        env.Exit(1)
+    print("Written; the chip was reset to load it.")
+
+
 def _option_bytes(target, source, env):
     series = board_config.get("build.series", "")
     settings = dict(board_config.get("optionbytes", {}) or {})
+    if platform.ch5xx_config_fields(series) is not None:
+        return _ch5xx_config(series, settings)
     if platform.option_byte_fields(series) is None:
         sys.stderr.write("Error: setting the option bytes is not supported for the %s series.\n"
                          % series)
@@ -617,12 +662,6 @@ elif upload_protocol == "isp":
         "Disable Flash Protection (ISP)"
     )
     env.AddPlatformTarget(
-        "reset_cfg", None, generate_wchisp_action([
-            "config reset"
-        ], "Resetting Configuration Registers"),
-        "Reset Configuration Registers (ISP)"
-    )
-    env.AddPlatformTarget(
         "reset", None, generate_wchisp_action([
             "reset"
         ], "Restting Device"),
@@ -676,6 +715,20 @@ if upload_protocol == "wlink":
             "status"
         ], "Checking Flash Protection"),
         "Check Flash Protection"
+    )
+
+# Reset the configuration registers (option bytes, on the CH5xx USER_CFG) to
+# the chip's defaults through the bootloader. Offered for every board with a
+# bootloader, not only with upload_protocol = isp: on the CH5xx it is the way
+# back when a configuration disabled the debug interface for the probe.
+if upload_protocol == "isp" or "isp" in board_config.get("upload.protocols", []):
+    # the reset makes the chip leave the bootloader and load the new values
+    env.AddPlatformTarget(
+        "reset_cfg", None, [
+            generate_wchisp_action(["config reset"], "Resetting Configuration Registers"),
+            generate_wchisp_action(["reset"], "Resetting the MCU"),
+        ],
+        "Reset Configuration Registers (ISP)"
     )
 
 # Enable WLink options if tool installed or protocol selected.
