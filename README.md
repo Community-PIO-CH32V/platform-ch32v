@@ -88,8 +88,8 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 
 - **E**: 16 registers instead of 32, **I**: 32 registers, **M**: multiply/divide, **Zmmul**: multiply only, **A**: atomics, **C**: compressed instructions, **F**: single-precision floating point.
 - **Zb**: the bit manipulation extensions Zba, Zbb, Zbc and Zbs.
-- **XW**: WCH's extra compressed instructions, known to WCH's GCC only (the [xPack toolchain](#open-source-toolchain-xpack) leaves them out).
-- ¹ The QingKe V4F has a floating-point unit, but the platform builds without it (`ilp32`, software floating point).
+- **XW**: WCH's extra compressed instructions, known to WCH's GCC only (the [xPack toolchain](https://pio-ch32v.readthedocs.io/en/latest/usage/toolchains.html) leaves them out).
+- ¹ The QingKe V4F (and the CH32H41x's V5F) has a floating-point unit. The boards build without it by default (`ilp32`, software floating point); `board_build.march` and `board_build.mabi` switch it on, see [Instruction set and floating point](https://pio-ch32v.readthedocs.io/en/latest/usage/building.html#instruction-set-and-floating-point).
 
 🟡 **Arduino**: only the chips the Arduino cores have a variant for ([openwch](https://github.com/openwch/arduino_core_ch32), [ch32-community](https://github.com/ch32-community/arduino_core_ch32), [arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003), the [UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32) and the [CH32H41x core](https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4)); see [Arduino](https://pio-ch32v.readthedocs.io/en/latest/frameworks/arduino.html).
 
@@ -119,44 +119,21 @@ The full list: [Development Boards](https://pio-ch32v.readthedocs.io/en/latest/h
 
 # Configuration
 
-Please navigate to the [documentation](https://pio-ch32v.readthedocs.io/): building, clock, memory layout, option bytes, uploading, debugging and serial output.
-
-## Compiler version
-
-The platform uses WCH's GCC 15.2.0 from MounRiver Studio 3.0.0 (tool prefix `riscv32-wch-elf-`) on Windows, Linux x86_64 and Apple Silicon Macs. WCH's GCC 12 and GCC 8 are still available; select one per environment if a project needs it:
+The options are described in the [documentation](https://pio-ch32v.readthedocs.io/): [building](https://pio-ch32v.readthedocs.io/en/latest/usage/building.html), [clock](https://pio-ch32v.readthedocs.io/en/latest/usage/clock.html), [memory layout](https://pio-ch32v.readthedocs.io/en/latest/usage/memory.html), [option bytes](https://pio-ch32v.readthedocs.io/en/latest/usage/option-bytes.html), [uploading](https://pio-ch32v.readthedocs.io/en/latest/usage/uploading.html), [debugging](https://pio-ch32v.readthedocs.io/en/latest/usage/debugging.html) and [serial output](https://pio-ch32v.readthedocs.io/en/latest/usage/serial-output.html). The most common ones:
 
 ```ini
 [env:my_board]
-board_build.gcc_version = 12  ; 8, 12 or 15
+board_build.clock_source = hsi+pll     ; or hse+pll, hsi, hse
+board_build.gcc_version = 12           ; WCH's GCC: 15 (default), 12 or 8
+board_build.toolchain = xpack          ; WCH's GCC (default) or the open-source xPack GCC
+board_build.march = rv32imafcxw        ; with an FPU (QingKe V4F): hardware floating point...
+board_build.mabi = ilp32f              ; ...and its ABI
+upload_protocol = wlink                ; wch-link (default), wlink, minichlink or isp
 ```
 
-Intel Macs use GCC 8, the only WCH toolchain built for them, where it can build the project (see below). With GCC 15, C++ exceptions do not work: WCH built its `libstdc++` without unwind tables, so every `throw` ends in `std::terminate`.
+## Compiler
 
-### Open-source toolchain (xPack)
-
-The [xPack GNU RISC-V Embedded GCC](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) 15.2.0 (upstream GCC, tool prefix `riscv-none-elf-`) can be used instead of WCH's:
-
-```ini
-[env:my_board]
-board_build.toolchain = xpack  ; wch (default) or xpack
-```
-
-It has builds for Windows x64, Linux x86_64 and ARM64, and Intel and Apple Silicon Macs. It is the default:
-
-- on Linux ARM64, which has no WCH toolchain;
-- on Intel Macs, where WCH's GCC 8 falls short:
-  - chips with instruction set extensions that GCC 8 lacks: the CH32V002/V004/V005/V006/V007, CH32M007 and CH641 (`zmmul`, hardware multiplication), and the CH32H41x, CH32X305/X315, CH32V205 and CH570/572/584/585 (`zba`, `zbb`, `zbc`, `zbs`). GCC 8 would leave these extensions out, e.g. multiply in software;
-  - the CH32V407/V467, whose SDK uses vector CSRs that GCC 8's assembler does not know;
-  - the Arduino framework, whose cores' linker scripts and flags GCC 8's linker rejects.
-
-  Everything else on Intel Macs (CH32V003, V1/V2/V3, L103, X035, CH56x/57x/58x/59x, ... with the NoneOS SDK, the RTOSes, ch32fun or Zephyr) keeps WCH's GCC 8, which has all their instructions including `xw`.
-
-`board_build.toolchain = wch` or `xpack` always overrides the default, and on Intel Macs `board_build.gcc_version = 8` also selects WCH's GCC 8. It is installed as its own package, `toolchain-riscv-xpack` (xPack's archives, see [toolchain-riscv-xpack](https://github.com/Community-PIO-CH32V/toolchain-riscv-xpack)), next to WCH's `toolchain-riscv`, so projects using either can share one PlatformIO installation. Upstream GCC does not know WCH's extensions, so the platform adapts the build:
-
-- `xw` (WCH's extra compressed instructions) is removed from `-march`, so the code is slightly larger.
-- `__attribute__((interrupt("WCH-Interrupt-fast")))` becomes the standard `interrupt` attribute: the handler saves the registers it uses itself, even where the chip's hardware stacking (HPE) already did. This costs up to about 70 bytes and some cycles per handler (an Arduino sketch on a CH32V307 grows by 2 KB), but is correct; upstream GCC would otherwise drop the attribute and the handler would return with `ret` instead of `mret`.
-- WCH's `mcpy` instruction (used by the SDK's `__MCPY()`) is emitted as an assembler macro with the same encoding.
-- `printf` is newlib's (WCH's toolchain has a smaller one in `libprintf`), and `<stdint.h>` is included in every file, as WCH's `<stdio.h>` effectively does.
+WCH's GCC 15 from MounRiver Studio is the default on Windows, Linux x86_64 and Apple Silicon Macs. The open-source [xPack GCC](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) is the default on Linux ARM64, and on Intel Macs where WCH's GCC 8 (the only WCH toolchain for them) falls short. How the two differ and which one is used where: [Toolchains](https://pio-ch32v.readthedocs.io/en/latest/usage/toolchains.html).
 
 # Troubleshooting
 
