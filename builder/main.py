@@ -144,6 +144,62 @@ if "zephyr" in frameworks:
         SIZEDATAREGEXP=r"^(?:datas|bss|noinit|stack|device_states|k_\S+)\s+(\d+).*",
     )
 
+#
+# UF2: boards with a UF2 bootloader (build.uf2_family) also get the firmware as
+# a .uf2, placed at upload.offset_address (behind the bootloader). It is built
+# from the .bin, as the cores' uf2conv.py does in the Arduino IDE.
+#
+UF2_FAMILY = str(board_config.get("build.uf2_family", ""))
+UF2_PAYLOAD = 256  # bytes per block; TinyUF2 takes only 256-byte aligned payloads
+
+
+def _flash_load_start(elf_path):
+    """Lowest flash address of the ELF's load segments (0 and 0x08000000 are
+    the same flash), or None if unknown."""
+    try:
+        with open(elf_path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    if data[:5] != b"\x7fELF\x01":
+        return None
+    phoff, = struct.unpack_from("<I", data, 28)
+    phentsize, phnum = struct.unpack_from("<HH", data, 42)
+    starts = []
+    for i in range(phnum):
+        p_type, _, _, paddr, filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
+        if p_type == 1 and filesz and paddr < 0x20000000:
+            starts.append(paddr & 0x00FFFFFF)
+    return min(starts) if starts else None
+
+
+def _bin_to_uf2(target, source, env):
+    base = int(str(board_config.get("upload.offset_address", "0")), 0)
+    elf_start = _flash_load_start(env.subst(str(source[1])))
+    if elf_start is not None and elf_start != base:
+        sys.stderr.write(
+            "Error: the firmware is linked at 0x%X, but the UF2 bootloader takes "
+            "it at 0x%X (upload.offset_address). Only the Arduino framework links "
+            "behind the bootloader on this board.\n" % (elf_start, base))
+        return 1
+    with open(str(source[0]), "rb") as f:
+        data = f.read()
+    family = int(UF2_FAMILY, 0)
+    num_blocks = (len(data) + UF2_PAYLOAD - 1) // UF2_PAYLOAD
+    out = bytearray()
+    for i in range(num_blocks):
+        chunk = data[i * UF2_PAYLOAD:(i + 1) * UF2_PAYLOAD].ljust(UF2_PAYLOAD, b"\x00")
+        # magic start 0/1, flags (familyID present), address, payload size,
+        # block number, block count, family; data padded to 476; magic end
+        out += struct.pack("<IIIIIIII", 0x0A324655, 0x9E5D5157, 0x00002000,
+                           base + i * UF2_PAYLOAD, UF2_PAYLOAD, i, num_blocks, family)
+        out += chunk.ljust(476, b"\x00")
+        out += struct.pack("<I", 0x0AB16F30)
+    with open(str(target[0]), "wb") as f:
+        f.write(out)
+    return 0
+
+
 target_elf = None
 if "nobuild" in COMMAND_LINE_TARGETS:
     target_elf = os.path.join("$BUILD_DIR", "${PROGNAME}.elf")
@@ -171,8 +227,20 @@ else:
             os.path.join("$BUILD_DIR", "${PROGNAME}.mcuboot.bin"), target_bin)
     env.Depends(target_bin, "checkprogsize")
 
-AlwaysBuild(env.Alias("nobuild", target_bin))
-target_buildprog = env.Alias("buildprog", target_bin, target_bin)
+target_firmware = [target_bin]
+target_uf2 = None
+if UF2_FAMILY:
+    target_uf2 = os.path.join("$BUILD_DIR", "${PROGNAME}.uf2")
+    if "nobuild" not in COMMAND_LINE_TARGETS:
+        target_uf2 = env.Command(
+            target_uf2, [target_bin, target_elf],
+            env.VerboseAction(_bin_to_uf2, "Building $TARGET"))
+    target_firmware.append(target_uf2)
+
+# flat: a nested list given as an alias' action would run as a command line
+target_firmware = env.Flatten(target_firmware)
+AlwaysBuild(env.Alias("nobuild", target_firmware))
+target_buildprog = env.Alias("buildprog", target_firmware)
 
 
 #
@@ -336,6 +404,110 @@ elif upload_protocol == "espota":
     )
     upload_target = target_bin
     upload_actions = [_ota_upload]
+# UF2 bootloader (TinyUF2 on the Adafruit Metro CH32V4x7): copy the .uf2 to
+# the bootloader's drive. Double-tap RESET for the drive, or let the upload
+# reset the board through the sketch's USB serial port at 1200 baud
+# (upload.use_1200bps_touch). upload_port may name the drive (E:, /media/..)
+# or the serial port to reset through.
+elif upload_protocol == "uf2":
+    import time
+    from shutil import copyfile
+    from fnmatch import fnmatch
+    from platformio.device.list.util import list_logical_devices, list_serial_ports
+    from platformio.device.finder import is_pattern_port
+
+    UF2_DISK_TIMEOUT_S = 15  # the OS takes a few seconds to mount the drive
+
+    if not UF2_FAMILY:
+        sys.stderr.write("Error: upload_protocol = uf2, but the board has no UF2 bootloader "
+                         "(build.uf2_family).\n")
+        env.Exit(1)
+
+    def _uf2_board_id(path):
+        try:
+            with open(os.path.join(path, "INFO_UF2.TXT"), encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if line.lower().startswith("board-id:"):
+                        return line.split(":", 1)[1].strip()
+        except OSError:
+            return None
+        return ""
+
+    def _find_uf2_disk(pattern):
+        # only the drive of this board's bootloader, not that of another UF2
+        # board that happens to be plugged in
+        wanted = str(board_config.get("upload.uf2_board_id", ""))
+        for item in list_logical_devices():
+            path = item["path"]
+            if path.startswith("/net") or (pattern and not fnmatch(path, pattern)):
+                continue
+            board_id = _uf2_board_id(path)
+            if board_id is not None and (not wanted or board_id == wanted):
+                return path
+        return None
+
+    def _given_port():
+        port = env.subst("$UPLOAD_PORT")
+        return "" if not port or is_pattern_port(port) else port
+
+    def _is_disk(port):
+        return os.path.isdir(port if not (len(port) == 2 and port[1] == ":") else port + os.sep)
+
+    def _uf2_reset(target, source, env):
+        port = _given_port()
+        if port and _is_disk(port):
+            return
+        if not port and _find_uf2_disk(env.subst("$UPLOAD_PORT")):
+            print("The bootloader's drive is already there, no reset")
+            return
+        if not board_config.get("upload.use_1200bps_touch", False):
+            return
+        if not port:
+            # the sketch's USB serial port, by the IDs the core gives it
+            arduino = board_config.get("build.arduino", {}).get(board_config.get("build.core", ""), {})
+            vid, pid = str(arduino.get("usb_vid", "")), str(arduino.get("usb_pid", ""))
+            if vid and pid:
+                ids = "%04X:%04X" % (int(vid, 0), int(pid, 0))
+                ports = [p["port"] for p in list_serial_ports() if ids in p.get("hwid", "").upper()]
+                port = ports[0] if ports else ""
+        if not port:
+            print("No serial port of the board found to reset it; double-tap RESET "
+                  "if its drive does not show up")
+            return
+        print("Resetting the board into the bootloader through %s (1200 baud)" % port)
+        env.TouchSerialPort(port, 1200)
+
+    def _uf2_copy(target, source, env):
+        port = _given_port()
+        disk = port if port and _is_disk(port) else None
+        pattern = env.subst("$UPLOAD_PORT") if not disk else ""
+        if pattern and not is_pattern_port(pattern):
+            pattern = ""  # a serial port, already used for the reset
+        deadline = time.time() + UF2_DISK_TIMEOUT_S
+        if disk is None:
+            disk = _find_uf2_disk(pattern)
+            if disk is None:
+                print("Waiting up to %d s for the bootloader's drive..." % UF2_DISK_TIMEOUT_S)
+            while disk is None and time.time() < deadline:
+                time.sleep(0.5)
+                disk = _find_uf2_disk(pattern)
+        if disk is None:
+            sys.stderr.write(
+                "Error: no UF2 drive of this board (Board-ID %s) found. Double-tap the "
+                "board's RESET button and upload again, or set upload_port to the drive.\n"
+                % (board_config.get("upload.uf2_board_id", "any")))
+            env.Exit(1)
+        src = str(source[0])
+        print("Copying %s to %s" % (os.path.basename(src), disk))
+        copyfile(src, os.path.join(disk if not disk.endswith(":") else disk + os.sep,
+                                   os.path.basename(src)))
+        print("Done; the bootloader starts the firmware when it has written it.")
+
+    upload_target = target_uf2
+    upload_actions = [
+        env.VerboseAction(_uf2_reset, "Looking for the bootloader..."),
+        env.VerboseAction(_uf2_copy, "Uploading $SOURCE"),
+    ]
 # custom upload tool
 elif upload_protocol == "custom":
     upload_actions = [env.VerboseAction("$UPLOADCMD", "Uploading $SOURCE")]

@@ -368,6 +368,65 @@ class KnownBoard:
     clock_source: str = "hsi+pll"
     extra_flags: list[str] = field(default_factory=list)
 
+def metro_ch32v4x7(chip: str) -> KnownBoard:
+    """Adafruit Metro CH32V407 / CH32V467 (rev A): CH32V407RET6 or CH32V467RET6,
+    25 MHz crystal, USB on USBHS1. Only the ch32-community Arduino core has a
+    variant (CH32V4x7/ADAFRUIT_METRO), set up as in its boards.txt.
+
+    The boards ship with TinyUF2 in the first 32 KB, so sketches are linked at
+    0x8000 and uploaded as UF2 to the bootloader's drive (double-tap RESET, or
+    the sketch's USB serial port at 1200 baud). A WCH-Link on SWIO (PA13) is
+    for debugging and for installing the bootloader.
+    Arduino only: the other frameworks would link at 0 over the bootloader.
+    """
+    num = chip[-3:]  # 407 / 467
+    # sketch USB IDs and TinyUF2's IDs, from the core's boards.txt and TinyUF2's
+    # ports/ch32v4x7 (Adafruit's allocation)
+    app_pid, uf2_pid = {"407": ("0x817D", "0x017D"), "467": ("0x817F", "0x017F")}[num]
+    return KnownBoard(
+        f"adafruit_metro_ch32v{num}", f"Adafruit Metro CH32V{num}", get_chip(f"{chip}RET6"),
+        "https://github.com/ch32-community/arduino_core_ch32/tree/main/variants/CH32V4x7/ADAFRUIT_METRO",
+        "Adafruit", {
+            "frameworks": ["arduino"],
+            "build.core": "ch32-community",
+            # HCLK 100 MHz from the 200 MHz PLL: the I3C Wire needs it. 200 MHz
+            # works too (board_build.f_cpu = 200000000L), without Wire.
+            "build.f_cpu": "100000000L",
+            "build.arduino": {
+                "ch32-community": {
+                    "variant": "CH32V4x7/ADAFRUIT_METRO",
+                    "variant_h": "variant_ADAFRUIT_METRO.h",
+                    "usb_vid": "0x239A",
+                    "usb_pid": app_pid,
+                    "usb_manufacturer": "Adafruit",
+                    "usb_product": f"Adafruit Metro CH32V{num}",  # as the variant
+                }
+            },
+            "build.hwids": [["0x239A", app_pid], ["0x239A", uf2_pid], ["0x1A86", "0x8010"]],
+            # UF2 family CH32V4X7 (registered in Microsoft's UF2 list)
+            "build.uf2_family": "0x7b8c32a7",
+            "upload.offset_address": "0x8000",
+            "upload.maximum_size": 480 * 1024,
+            "upload.protocol": "uf2",
+            "upload.protocols": ["uf2", "wch-link"],
+            "upload.use_1200bps_touch": True,
+            # Board-ID in the bootloader drive's INFO_UF2.TXT
+            "upload.uf2_board_id": f"Metro-CH32V{num}-RevA",
+        },
+        clock_source="hse+pll",
+        extra_flags=[
+            f"-DARDUINO_ADAFRUIT_METRO_CH32V{num}",
+            # as boards.txt: a plain number, which TinyUSB's CH32V4x7 port
+            # checks with #if (the SDK's own default is a cast expression)
+            "-DHSE_VALUE=25000000",
+            # USB CDC Serial through TinyUSB on USBHS1
+            "-DPIO_FRAMEWORK_ARDUINO_USBHS",
+            "-DSERIAL_UART_INSTANCE=1",
+            "-DWIRE_I3C",
+            "-DOPT_I2C_SLAVE=1",
+        ])
+
+
 known_boards: List[KnownBoard] = [
     KnownBoard("ch32v003f4p6_evt_r0", "CH32V003F4P6-EVT-R0", get_chip("CH32V003F4P6"),
                "https://www.aliexpress.com/item/1005004895791296.html", "W.CH", {
@@ -423,6 +482,7 @@ known_boards: List[KnownBoard] = [
                         "upload.protocol": "isp",
                         "upload.maximum_size": 224*1024 # actually 224K of flash, only first 32K zero-wait-state
                    }),
+    *[metro_ch32v4x7(chip) for chip in ("CH32V407", "CH32V467")],
     KnownBoard("ch32v203c8t6_evt_r0", "CH32V203C8T6-EVT-R0", get_chip("CH32V203C8T6"),
                "https://www.aliexpress.com/item/1005004895791296.html", "W.CH", clock_source="hse+pll"),
     KnownBoard("ch32v307_evt", "CH32V307 EVT", get_chip("CH32V307VCT6"),

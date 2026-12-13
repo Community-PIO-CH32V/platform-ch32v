@@ -85,6 +85,17 @@ def validate_and_define_sysclk(env: Environment):
         }
         if clock_source not in ("hsi+pll", "hse+pll"):
             raise UserError(f"Invalid clock source {clock_source} for {spl_series}. Must be 'hsi+pll' or 'hse+pll'")
+        # The ch32-community Arduino core's system_ch32v4x7.c always runs the
+        # PLL at 200 MHz from the 25 MHz HSE (its own SYSCLK_200MHz_HCLK_200MHz_HSE)
+        # and halves HCLK when F_CPU is 100 MHz, which its I3C Wire needs.
+        # No SDK macro: F_CPU (from f_cpu) selects it.
+        if (f_cpu == 100_000_000 and clock_source == "hse+pll"
+                and "arduino" in env.subst("$PIOFRAMEWORK")
+                and board_config.get("build.core", "") == "ch32-community"):
+            print("Clock configuration:")
+            print(f"  Source: {clock_source}")
+            print(f"  Frequency: {f_cpu} Hz (the core's 200 MHz PLL, HCLK divided by 2)")
+            return
         if f_cpu not in SYSCLOCK_PLL_MACROS:
             raise UserError(f"Invalid frequency {f_cpu} Hz for {spl_series}. Allowed: {', '.join(str(f) for f in SYSCLOCK_PLL_MACROS.keys())} Hz")
         macro_name = SYSCLOCK_PLL_MACROS[f_cpu] + ("_HSI" if clock_source == "hsi+pll" else "_HSE")

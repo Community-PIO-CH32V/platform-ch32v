@@ -1,0 +1,65 @@
+{
+  "build": {
+    "arduino": {
+      "ch32-community": {
+        "usb_manufacturer": "Adafruit",
+        "usb_pid": "0x817D",
+        "usb_product": "Adafruit Metro CH32V407",
+        "usb_vid": "0x239A",
+        "variant": "CH32V4x7/ADAFRUIT_METRO",
+        "variant_h": "variant_ADAFRUIT_METRO.h"
+      }
+    },
+    "clock_source": "hse+pll",
+    "core": "ch32-community",
+    "extra_flags": "-DCH32V407RE -DCH32V4X7 -DCH32V4x7 -DCH32V407 -DARDUINO_ADAFRUIT_METRO_CH32V407 -DHSE_VALUE=25000000 -DPIO_FRAMEWORK_ARDUINO_USBHS -DSERIAL_UART_INSTANCE=1 -DWIRE_I3C -DOPT_I2C_SLAVE=1",
+    "f_cpu": "100000000L",
+    "hwids": [
+      [
+        "0x239A",
+        "0x817D"
+      ],
+      [
+        "0x239A",
+        "0x017D"
+      ],
+      [
+        "0x1A86",
+        "0x8010"
+      ]
+    ],
+    "mabi": "ilp32",
+    "march": "rv32imacxw",
+    "mcu": "ch32v407ret6",
+    "series": "ch32v4x7",
+    "spl_series": "ch32v4x7",
+    "uf2_family": "0x7b8c32a7",
+    "variant": "ch32v407_evt"
+  },
+  "debug": {
+    "onboard_tools": [
+      "wch-link"
+    ],
+    "openocd_config": "wch-riscv.cfg",
+    "svd_path": "CH32V4X7.svd"
+  },
+  "frameworks": [
+    "arduino"
+  ],
+  "name": "Adafruit Metro CH32V407",
+  "upload": {
+    "maximum_ram_size": 204800,
+    "maximum_size": 491520,
+    "offset_address": "0x8000",
+    "protocol": "uf2",
+    "protocols": [
+      "uf2",
+      "wch-link"
+    ],
+    "ram_reserved_size": 1024,
+    "uf2_board_id": "Metro-CH32V407-RevA",
+    "use_1200bps_touch": true
+  },
+  "url": "https://github.com/ch32-community/arduino_core_ch32/tree/main/variants/CH32V4x7/ADAFRUIT_METRO",
+  "vendor": "Adafruit"
+}
