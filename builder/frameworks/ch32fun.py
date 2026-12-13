@@ -276,6 +276,15 @@ if not board.get("build.ldscript", ""):
             '"%s"' % join("$BUILD_DIR", "ldscript.ld")
         ]), "Building %s" % join("$BUILD_DIR", "ldscript.ld"))
     )
+    # ch32fun.ld discards .eh_frame, which the debugger needs for functions
+    # built with -msave-restore: see debug_sections.py
+    from debug_sections import add_debug_sections_to_file
+    env.AddPreAction(
+        "$BUILD_DIR/${PROGNAME}.elf",
+        env.VerboseAction(
+            lambda target, source, env: add_debug_sections_to_file(
+                env.subst(join("$BUILD_DIR", "ldscript.ld"))),
+            "Adding debug sections to %s" % join("$BUILD_DIR", "ldscript.ld")))
     # Already put in the right path for the to-be-generated file
     env.Replace(LDSCRIPT_PATH=join("$BUILD_DIR", "ldscript.ld"))
 
