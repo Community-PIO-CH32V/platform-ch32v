@@ -72,6 +72,10 @@ if not isfile(build_script):
 
 SConscript(build_script)
 
+# The cores' own linker scripts drop .eh_frame too: see debug_sections.py
+from debug_sections import use_debug_ldscript
+use_debug_ldscript(env)
+
 # for all Arduino cores: Define sysclock. Some cores might not use the WCH SDK as their base,
 # but still defining an unused macro won't do any harm for them.
 from common_clk_config import validate_and_define_sysclk
