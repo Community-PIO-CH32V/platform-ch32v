@@ -2,127 +2,124 @@
 
 [![Build Status](https://github.com/Community-PIO-CH32V/platform-ch32v/workflows/Examples/badge.svg)](https://github.com/Community-PIO-CH32V/platform-ch32v/actions) [![Documentation Status](https://readthedocs.org/projects/pio-ch32v/badge/?version=latest)](https://pio-ch32v.readthedocs.io/en/latest/?badge=latest)
 
-The CH32V series offers industrial-grade, general-purpose microcontrollers based on a range of QingKe 32-bit RISC-V cores. All devices feature a DMA and a hardware stack area, which greatly improves interrupt latency. The family ranges from ultra-cheap, low-end CH32V003 with 2kB RAM / 16kB flash, up to high speed, ultra-connected CH32V307 with 64kB RAM / 256kB flash, hardware FPU, USB, CAN, Ethernet, etc.. For a list of available devices see the [CH32V product selector](http://www.wch-ic.com/products/categories/47.html?pid=5) page.
+WCH's RISC-V microcontrollers use their own QingKe 32-bit RISC-V cores. They range from the CH32V003 with 2 KB of RAM and 16 KB of flash for a few cents, through the CH32V20x/V30x with USB, CAN, Ethernet and an FPU, to the Bluetooth chips of the CH57x/CH58x/CH59x series and the dual-core CH32H41x. All have a hardware interrupt stack, which shortens interrupt latency. For the available chips, see WCH's [product selector](https://www.wch-ic.com/products/categories/47.html?pid=5).
 
-Note: [WCH](http://www.wch-ic.com) also offers the CH32**F** family with identical peripherals, which is based on ARM Cortex-M.
+This repository is a PlatformIO platform, just like [platform-ststm32](https://github.com/platformio/platform-ststm32/): it lets PlatformIO build, upload and debug firmware for these chips, in every IDE PlatformIO supports ([VS Code, CLion, ...](https://docs.platformio.org/en/latest/integration/ide/index.html)).
 
-This repository is a PlatformIO platform. Just like [platform-ststm32](https://github.com/platformio/platform-ststm32/) etc., it enables the PlatformIO core to work with W.CH CH32V chips. This means in all the IDEs that PlatformIO supports ([VSCode, CLion, etc.](https://docs.platformio.org/en/latest/integration/ide/index.html)), developing and debugging firmwares for CH32V chips is easily possible.
+Note: [WCH](https://www.wch-ic.com) also makes the CH32**F** family with the same peripherals, based on ARM Cortex-M. It is not supported here.
 
-Head over to https://github.com/Community-PIO-CH32V/ch32-pio-projects to see more example projects and detailed starting instructions.
-
-# Documentation
-
-Please visit https://pio-ch32v.readthedocs.io/ for the most recent documention.
-
-**This page is a work in progress at the moment.**
-
-# Important notices
-
-The newest used version of OpenOCD **requires** the firmware of the WCH-Link(E) probe to be the latest (2.10 and 2.11 respectively). Otherwise you **will** be seeing flash programming errors like
-
-```
-Info : WCH-LinkE  mode:RV version 2.9 
-..
-** Programming Started **
-Info : device id = 0xabc8abcd
-Error: error writing to flash at address 0x00000000 at offset 0x00000000
-embedded:startup.tcl:1162: Error: ** Programming Failed **
-```
-
-Please update the WCH-Link(E) firmware using
-* https://www.wch.cn/downloads/WCH-LinkUtility_ZIP.html (Windows only, Target --> Query Chip Info)
-* http://www.mounriver.com/download (MounRiver Studio, Windows and Linux Eclipse GUI)
-
-If you use Mac, the usage of a Linux virtual machine may be required to run these tools.
-
-# Media
 ![vscode debugging](docs/debugging_ch32v003.png)
 
-![platform](docs/platform.png)
+* [Documentation](https://pio-ch32v.readthedocs.io/)
+* [Examples](examples/) and more projects in [ch32-pio-projects](https://github.com/Community-PIO-CH32V/ch32-pio-projects)
 
-
-# Support
-- chips
-    - [x] CH32V003 (QingKe V2A)
-    - [x] CH32V103 (QingKe V3A)
-    - [x] CH32V203 (QingKe V4B)
-    - [x] CH32V208 (QingKe V4C)
-    - [x] CH32V303 (QingKe V4F)
-    - [x] CH32V305 (QingKe V4F)
-    - [x] CH32V307 (QingKe V4F)
-    - [x] CH32V407 (QingKe V3V)
-    - [x] CH32V467 (QingKe V3V)
-    - [x] CH32X035 (QingKe V4C)
-    - [x] CH32X315 (QingKe V3F)
-    - [x] CH32X305 (QingKe V3F)
-    - [x] CH32L103 (QingKe V4C)
-    - [x] CH56x (QingKe V3A)
-    - [x] CH57x (QingKe V3A)
-    - [x] CH58x (QingKe V4A)
-    - [x] CH59x (QingKe V4C)
-- development boards
-    - [x] CH32V003F4P6-EVT-R0 (official by W.CH)
-    - [x] CH32V203C8T6-EVT-R0 (official by W.CH)
-    - [x] CH32V307 EVT (by SCDZ, close to official W.CH board)
-    - [x] CH32X035C8T6-EVT-R0, CH32X035G8U6-EVT-R0, CH32X035F8U6-EVT-R0 (official by W.CH)
-    - [x] CH32L103C8T6-EVT-R0 (official by W.CH)
-- frameworks
-    - [x] None OS ("Simple Peripheral Library" / native SDK)
-    - [ ] Arduino
-      - [x] for CH32V003 ([thanks to arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003))
-      - [x] for the UIAPduino Pro Micro CH32V003 with WebHID / USB keyboard and mouse (`board_build.core = uiap_hid`, [thanks to tarosay's UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32), see `examples/webhid-arduino-uiapduino`)
-      - [x] for CH32V003, CH32V006, CH32V10x, CH32V20x, CH32V30x, CH32V407, CH32X035, CH32L103 ([thanks to openwch/arduino_core_ch32](https://github.com/openwch/arduino_core_ch32/))
-      - [ ] for all else
-    - [x] ch32fun (formerly ch32v003fun) by CNLohr
-    - RTOSes: WCH's ports from the current EVT releases
-      - [x] FreeRTOS: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH32H41x (both cores), CH58x, CH585, CH59x
-      - [x] (Huawei) Harmony LiteOS: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH58x, CH585, CH59x
-      - [x] RT-Thread: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643, CH32H41x (both cores), CH58x, CH585, CH59x
-      - [x] TencentOS Lite-M: CH32V10x, CH32V20x, CH32V30x, CH32V4x7, CH32X035, CH32X3x5, CH32L103, CH643
-- debuggers (also implicitly uploaders)
-    - [x] WCH-Link(E)
-    - [ ] ST-Link
-    - [ ] J-Link
-    - [ ] GDB-UART stub for debug-probe-less debugging?
-- uploaders (no debugging)
-  - [x] USB ISP bootloader (supported via [wchisp](https://github.com/ch32-rs/wchisp))
-# Installation (see [docs](https://pio-ch32v.readthedocs.io/en/latest/installation.html))
+# Usage
 
 1. [Install PlatformIO](https://platformio.org)
-2. Install platform-ch32v via [PIO Core CLI](https://docs.platformio.org/en/latest/integration/ide/vscode.html#platformio-core-cli) --> `pio pkg install -g -p https://github.com/Community-PIO-CH32V/platform-ch32v.git`
-3. Create PlatformIO project and configure a platform option in [platformio.ini](https://docs.platformio.org/page/projectconf.html) file:
-4. For Linux, add PlatformIO per [documentation](https://docs.platformio.org/en/latest/core/installation/udev-rules.html#platformio-udev-rules). Then, add WCH udev rules by appending the following content to `etc/udev/rules.d/99-platformio-udev.rules`.
+2. Create a PlatformIO project and set the platform option in its [platformio.ini](https://docs.platformio.org/page/projectconf.html) file (see below).
+3. On Linux, install the [udev rules](https://pio-ch32v.readthedocs.io/en/latest/getting-started/installation.html) for the WCH-Link(E) and the USB bootloader; on Windows, the USB bootloader needs the WinUSB driver.
+
+The platform is not in the PlatformIO registry; it is installed from this repository.
+
+## Stable version
+
+```ini
+[env:stable]
+platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git
+board = genericCH32V203C8T6
+framework = noneos-sdk
+```
+
+Or once for all projects, which then use `platform = ch32v`:
 
 ```
-SUBSYSTEM=="usb|tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="8010", GROUP:="plugdev"
-SUBSYSTEM=="usb|tty", ATTRS{idVendor}=="4348", ATTRS{idProduct}=="55e0", GROUP:="plugdev"
-SUBSYSTEM=="usb|tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="8012", GROUP:="plugdev"
+pio pkg install -g -p https://github.com/Community-PIO-CH32V/platform-ch32v.git
 ```
-
-**Without these udev rules or the missing group membership of the user in the plugdev group, accessing the WCH-Link(E) via OpenOCD or wchisp will not work!!**
-
-# Updating
-
-In case you are not seeing the latest features (e.g., available frameworks), please make sure that your platform version is up to date by either:
-1. [PIO Core CLI](https://docs.platformio.org/en/latest/integration/ide/vscode.html#platformio-core-cli) -> `pio pkg update -g -p "ch32v"`
-2. or, simply delete these folders and build your project again
- `C:\Users\<user>\.platformio\platforms\ch32v*`
- `C:\Users\<user>\.platformio\packages\framework-*ch*`
- `C:\Users\<user>\.platformio\.cache`
-
 
 ## Development version
 
+The `develop` branch is the platform's default branch, so the URLs above already give the newest version. For reproducible builds, pin a commit:
+
 ```ini
-[env:development]
-platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git
-board = ...
-...
+[env:pinned]
+platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 ```
+
+## Updating
+
+`pio pkg update -g -p ch32v`, or in VS Code PIO Home > *Platforms* > *Updates*. If an update leaves something broken, see [Updating](https://pio-ch32v.readthedocs.io/en/latest/getting-started/updating.html) for which folders to delete.
+
+# Supported chips
+
+✅ all chips of the series, 🟡 some chips (see below), ❌ not supported. Every chip and board, with its own list of frameworks: [Boards](https://pio-ch32v.readthedocs.io/en/latest/hardware/boards.html).
+
+## CH32 microcontrollers
+
+| Series | Chips | Core | ISA | NoneOS SDK | Arduino | ch32fun | FreeRTOS | LiteOS | RT-Thread | TencentOS | Zephyr |
+|---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **CH32V003** | V003 | QingKe V2A | EC XW | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| **CH32V002/V004/V005/V006/V007** | V002, V004, V005, V006, V007 | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH32M007** | M007 (V007 + motor driver) | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH32V103** | V103 | QingKe V3A | IMAC | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| **CH32V203** | V203 | QingKe V4B | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| **CH32V205** | V205, V203CC | QingKe V3B | IMC Zb XW | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH32V208** | V208 | QingKe V4C | IMAC XW | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32V303/V305/V307/V317** | V303, V305, V307, V317 | QingKe V4F | IMAC XW ¹ | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| **CH32V407/V467** | V407, V467 | QingKe V3V | IMAC XW | ✅ | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32X035** | X033, X035 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32X305/X315** | X305, X315 | QingKe V3F | IMAC Zb XW | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32L103** | L103, M103 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32H41x** | H415, H416, H417 | QingKe V3F + V5F | IMAC / IMAFC Zb XW | ✅ | 🟡 | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+
+## CH5xx and CH6xx (Bluetooth, USB and peripheral controllers)
+
+| Series | Chips | Core | ISA | NoneOS SDK | Arduino | ch32fun | FreeRTOS | LiteOS | RT-Thread | TencentOS | Zephyr |
+|---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **CH56x** | CH565, CH569 | QingKe V3A | IMAC | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH57x** | CH571, CH573 | QingKe V3A | IMAC | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH570/CH572** | CH570, CH572 | QingKe V3C | IMC Zb XW | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH58x** | CH581, CH582, CH583 | QingKe V4A | IMAC | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **CH584/CH585** | CH584, CH585 | QingKe V3C | IMC Zb XW | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **CH59x** | CH591, CH592 | QingKe V4C | IMAC | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **CH641** | CH641 | QingKe V2A | EC Zmmul XW | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH643** | CH643 | QingKe V4C | IMAC XW | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+
+**ISA** is the instruction set the platform compiles for (`-march`, without `rv32`):
+
+- **E**: 16 registers instead of 32, **I**: 32 registers, **M**: multiply/divide, **Zmmul**: multiply only, **A**: atomics, **C**: compressed instructions, **F**: single-precision floating point.
+- **Zb**: the bit manipulation extensions Zba, Zbb, Zbc and Zbs.
+- **XW**: WCH's extra compressed instructions, known to WCH's GCC only (the [xPack toolchain](#open-source-toolchain-xpack) leaves them out).
+- ¹ The QingKe V4F has a floating-point unit, but the platform builds without it (`ilp32`, software floating point).
+
+🟡 **Arduino**: only the chips the Arduino cores have a variant for ([openwch](https://github.com/openwch/arduino_core_ch32), [ch32-community](https://github.com/ch32-community/arduino_core_ch32), [arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003), the [UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32) and the [CH32H41x core](https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4)); see [Arduino](https://pio-ch32v.readthedocs.io/en/latest/frameworks/arduino.html).
+
+🟡 **Zephyr**: only the chips Zephyr has a board definition for (CH32V003F4P6, V103C8T6, V203C8T6, V303VCT6, V305FBP6, V307VCT6) and the boards built on them; see [Zephyr](https://pio-ch32v.readthedocs.io/en/latest/frameworks/zephyr.html).
+
+**ch32fun** is [CNLohr's ch32fun](https://github.com/cnlohr/ch32fun) (formerly ch32v003fun). **FreeRTOS, (Harmony) LiteOS, RT-Thread and TencentOS** are WCH's ports from the current EVT packages.
+
+# Upload and debug tools
+
+| Tool | `upload_protocol` | Upload | Debug | Probe |
+|---|---|:-:|:-:|---|
+| WCH's OpenOCD | `wch-link` (default) | ✅ | ✅ | WCH-Link(E) |
+| [wlink](https://github.com/ch32-rs/wlink) | `wlink` | ✅ | ❌ | WCH-Link(E) |
+| [minichlink](https://github.com/cnlohr/ch32fun/tree/master/minichlink) | `minichlink` | ✅ | ✅ | WCH-LinkE, UIAPduino bootloader |
+| [wchisp](https://github.com/ch32-rs/wchisp) | `isp` | ✅ | ❌ | none: the chip's USB bootloader |
+
+ST-Link, J-Link and CMSIS-DAP probes cannot talk to WCH's debug interface. See [Uploading](https://pio-ch32v.readthedocs.io/en/latest/usage/uploading.html) and [Debugging](https://pio-ch32v.readthedocs.io/en/latest/usage/debugging.html).
+
+# Development boards
+
+Besides a generic definition for every chip (e.g. `genericCH32V203C8T6`):
+
+- WCH's evaluation boards: CH32V003F4P6-EVT-R0, CH32V203C8T6-EVT-R0, CH32V307 EVT (SCDZ), CH32X035C8T6/F8U6/G8U6-EVT-R0, CH32L103C8T6-EVT-R0, CH32H417QEU6 EVT
+- third-party boards: UIAPduino Pro Micro CH32V003, Adafruit QT Py CH32V203, BitTradeOne Suzuno32RV, USB PDMon (CH32X035)
+
+The full list: [Development Boards](https://pio-ch32v.readthedocs.io/en/latest/hardware/development-boards.html).
 
 # Configuration
 
-The configuration in regards to the builder scripts etc. are still in progress. See the above mentioned projects repository for now.
+Please navigate to the [documentation](https://pio-ch32v.readthedocs.io/): building, clock, memory layout, option bytes, uploading, debugging and serial output.
 
 ## Compiler version
 
@@ -161,7 +158,21 @@ It has builds for Windows x64, Linux x86_64 and ARM64, and Intel and Apple Silic
 - WCH's `mcpy` instruction (used by the SDK's `__MCPY()`) is emitted as an assembler macro with the same encoding.
 - `printf` is newlib's (WCH's toolchain has a smaller one in `libprintf`), and `<stdint.h>` is included in every file, as WCH's `<stdio.h>` effectively does.
 
-# Media Supported Development Boards
+# Troubleshooting
+
+WCH's OpenOCD needs a current firmware on the WCH-Link(E). With an old one, programming fails with errors like
+
+```
+Info : WCH-LinkE  mode:RV version 2.9
+Error: error writing to flash at address 0x00000000 at offset 0x00000000
+embedded:startup.tcl:1162: Error: ** Programming Failed **
+```
+
+Update the probe with the WCH-LinkUtility or MounRiver Studio, see [WCH-Link](https://pio-ch32v.readthedocs.io/en/latest/hardware/wch-link.html). More in [Troubleshooting](https://pio-ch32v.readthedocs.io/en/latest/help/troubleshooting.html).
+
+# Media
+
+![platform](docs/platform.png)
 
 ![ch32v307 evt board](docs/ch307_evt.jpg)
 ![ch32v003 evt board](docs/ch32v003_evt.jpg)
