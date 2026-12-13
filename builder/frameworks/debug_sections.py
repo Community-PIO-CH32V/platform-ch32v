@@ -7,6 +7,7 @@ GDB then took ra as their return address, and "finish" or "step" in a
 function using them ended up in its caller. WCH's libgcc also has line info
 for them, so "step" stopped inside them without a source file.
 """
+import re
 from os.path import basename, dirname, isabs, isfile, join
 
 DEBUG_SECTIONS = """
@@ -22,13 +23,37 @@ DEBUG_SECTIONS = """
 
 
 def add_debug_sections(script: str) -> str:
-    """Put DEBUG_SECTIONS at the end of the SECTIONS block, the script's last.
-    A script that places or discards .eh_frame itself is left alone (ch32fun
-    discards it; the first rule that matches a section wins in ld)."""
+    """Add DEBUG_SECTIONS to a linker script whose SECTIONS block is its last.
+    - Without a rule for .eh_frame: at the end of the SECTIONS block.
+    - With .eh_frame only in /DISCARD/ (ch32fun): right before that
+      /DISCARD/, since the first rule that matches a section wins in ld. Not
+      at the start of SECTIONS: even a non-loaded section moves the location
+      counter there, and the loaded sections after it would move too.
+    - A script that places .eh_frame itself is left alone."""
     end = script.rstrip().rfind("}")
-    if end < 0 or "SECTIONS" not in script or ".eh_frame" in script:
+    if end < 0 or "SECTIONS" not in script:
         return script
-    return script[:end] + DEBUG_SECTIONS + script[end:]
+    if ".eh_frame" not in script:
+        return script[:end] + DEBUG_SECTIONS + script[end:]
+    code = re.sub(r"/\*.*?\*/", "", script, flags=re.S)
+    outside_discard = re.sub(r"/DISCARD/\s*:\s*\{[^}]*\}", "", code)
+    if ".eh_frame" in outside_discard:
+        return script
+    discard = next((m for m in re.finditer(r"/DISCARD/\s*:\s*\{[^}]*\}", script)
+                    if ".eh_frame" in re.sub(r"/\*.*?\*/", "", m.group(0), flags=re.S)), None)
+    if not discard:
+        return script
+    return script[:discard.start()] + DEBUG_SECTIONS.lstrip("\n") + "\t" + script[discard.start():]
+
+
+def add_debug_sections_to_file(path: str):
+    """add_debug_sections() on a script file, in place."""
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as fp:
+        script = fp.read()
+    patched = add_debug_sections(script)
+    if patched != script:
+        with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as fp:
+            fp.write(patched)
 
 
 def use_debug_ldscript(env):
