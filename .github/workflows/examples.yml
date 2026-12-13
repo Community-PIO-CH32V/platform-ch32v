@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    # Several examples per job: the packages are downloaded once per job (and cached), and there are fewer jobs
+    # Several examples per job: the packages are downloaded once per job (cached on the Intel Mac, see below), and there are fewer jobs
     # than GitHub runs in parallel (20, of which 5 on macOS). The groups are balanced by their build times on
     # Windows (the slowest runner). Every example in examples/ must be in exactly one group.
     strategy:
@@ -105,12 +105,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.10"
-      # The toolchain and frameworks, one cache per OS and family (see "cache" above), as the repository has
-      # 10 GB of cache in total. platform.json and platform.py define the package versions, so a change there
-      # starts with a fresh download. runner.arch as well: runner.os is "macOS" on both the Intel and the
-      # Apple Silicon runner, which then shared one cache with the other one's binaries.
+      # The toolchain and frameworks, one cache per family (see "cache" above), on the Intel Mac runner only.
+      # Only there does a cache hit pay off (Zephyr: 140 s restore, 231 s build, against 544-798 s builds
+      # with the downloads); the other runners download as fast as they restore, and with one cache per OS
+      # the repository's 10 GB were exceeded, so GitHub evicted the entries before they were used.
+      # Saved only by pushes to develop/main: a pull request's cache can be read by that pull request only,
+      # while every pull request reads the ones of the base branch. platform.json and platform.py define the
+      # package versions, so a change there starts with a fresh download. runner.arch in the key keeps the
+      # Intel and Apple Silicon entries apart (runner.os is "macOS" on both) should more runners use it.
       - name: Restore PlatformIO packages
         id: cache
+        if: ${{ matrix.os == 'macos-15-intel' }}
         uses: actions/cache/restore@v6
         with:
           path: ~/.platformio/packages
@@ -136,7 +141,7 @@ jobs:
       # One group per family saves the cache, after installing the packages of all examples of the family
       # (without building them), so that the cache has what the other groups of the family need too.
       - name: Install the packages of all examples of the family
-        if: ${{ !cancelled() && matrix.group.save_cache && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && matrix.group.save_cache && matrix.os == 'macos-15-intel' && github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true' }}
         run: |
           examples=$(python .github/workflows/example_groups.py --family "${{ matrix.group.cache }}")
           for example in $examples; do
@@ -144,7 +149,7 @@ jobs:
           done
         shell: bash
       - name: Save PlatformIO packages
-        if: ${{ !cancelled() && matrix.group.save_cache && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && matrix.group.save_cache && matrix.os == 'macos-15-intel' && github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ~/.platformio/packages
