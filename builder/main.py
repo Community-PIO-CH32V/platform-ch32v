@@ -104,6 +104,28 @@ env.Replace(
     PROGSUFFIX=".elf",
 )
 
+if toolchain == "wch" and gcc_major < 12:
+    # WCH's GCC 8 knows "xw" but no "_z..." extensions, such as the
+    # CH32X3x5's and CH32H41x's Zba/Zbb/Zbc/Zbs (bit manipulation). These only
+    # add instructions, so code without them runs on these chips too, just
+    # without those instructions. Drop them, and write "xw" in the only form
+    # GCC 8 accepts ("rv32imafcxw", not "rv32imafc_xw"). Without
+    # board_build.gcc_version, a host whose default is GCC 8 uses xPack for
+    # these chips (see platform.py), which keeps them.
+    march = str(board_config.get("build.march", ""))
+    base, *extensions = march.split("_")
+    if extensions:
+        xw = base.endswith("xw") or "xw" in extensions
+        if base.endswith("xw"):
+            base = base[:-2]
+        unknown = [e for e in extensions if e and e != "xw" and not e.startswith("z")]
+        if unknown:
+            sys.stderr.write(
+                "Error: WCH's GCC 8 does not know the -march extensions %s of %s; "
+                "use board_build.gcc_version = 12 or 15.\n" % (", ".join(unknown), march))
+            env.Exit(1)
+        board_config.update("build.march", base + ("xw" if xw else ""))
+
 if toolchain == "xpack":
     # Upstream GCC has no WCH "xw" extension and needs the CSR and fence.i
     # instructions as extensions of their own (zicsr, zifencei). The board's
