@@ -67,9 +67,9 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 | **CH32V303/V305/V307/V317** | V303, V305, V307, V317 | QingKe V4F | IMAC XW ¹ | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
 | **CH32V407/V467** | V407, V467 | QingKe V3V | IMAC XW | ✅ | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32X035** | X033, X035 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| **CH32X305/X315** | X305, X315 | QingKe V3F | IMAC Zb XW | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32X305/X315** | X305, X315 | QingKe V3F | IMAC Zb XW ¹ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32L103** | L103, M103 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| **CH32H41x** | H415, H416, H417 | QingKe V3F + V5F | IMAC / IMAFC Zb XW | ✅ | 🟡 | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **CH32H41x** | H415, H416, H417 | QingKe V3F + V5F | IMAC Zb XW ¹ | ✅ | 🟡 | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 
 ## CH5xx and CH6xx (Bluetooth, USB and peripheral controllers)
 
@@ -89,7 +89,7 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 - **E**: 16 registers instead of 32, **I**: 32 registers, **M**: multiply/divide, **Zmmul**: multiply only, **A**: atomics, **C**: compressed instructions, **F**: single-precision floating point.
 - **Zb**: the bit manipulation extensions Zba, Zbb, Zbc and Zbs.
 - **XW**: WCH's extra compressed instructions, known to WCH's GCC only (the [xPack toolchain](https://pio-ch32v.readthedocs.io/en/latest/usage/toolchains.html) leaves them out).
-- ¹ The QingKe V4F (and the CH32H41x's V5F) has a floating-point unit. The boards build without it by default (`ilp32`, software floating point); `board_build.march` and `board_build.mabi` switch it on, see [Instruction set and floating point](https://pio-ch32v.readthedocs.io/en/latest/usage/building.html#instruction-set-and-floating-point).
+- ¹ The QingKe V4F and V3F (and the CH32H41x's V5F) have a floating-point unit. The boards build without it by default (software floating point); `board_build.floating_point = softfp` or `hard` switches it on, see [Instruction set and floating point](https://pio-ch32v.readthedocs.io/en/latest/usage/building.html#instruction-set-and-floating-point).
 
 🟡 **Arduino**: only the chips the Arduino cores have a variant for ([openwch](https://github.com/openwch/arduino_core_ch32), [ch32-community](https://github.com/ch32-community/arduino_core_ch32), [arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003), the [UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32) and the [CH32H41x core](https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4)); see [Arduino](https://pio-ch32v.readthedocs.io/en/latest/frameworks/arduino.html).
 
@@ -126,8 +126,7 @@ The options are described in the [documentation](https://pio-ch32v.readthedocs.i
 board_build.clock_source = hsi+pll     ; or hse+pll, hsi, hse
 board_build.gcc_version = 12           ; WCH's GCC: 15 (default), 12 or 8
 board_build.toolchain = xpack          ; WCH's GCC (default) or the open-source xPack GCC
-board_build.march = rv32imafcxw        ; with an FPU (QingKe V4F): hardware floating point...
-board_build.mabi = ilp32f              ; ...and its ABI
+board_build.floating_point = hard      ; soft (default), softfp or hard: chips with an FPU
 upload_protocol = wlink                ; wch-link (default), wlink, minichlink or isp
 ```
 

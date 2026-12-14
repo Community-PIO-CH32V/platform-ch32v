@@ -4,6 +4,10 @@
     "cpu_core": "v3f",
     "extra_flags": "-DCH32H417WE -DCH32H41X -DCH32H41x -DCH32H417 -DCore_V3F",
     "f_cpu": "400000000L",
+    "fpu": {
+      "mabi": "ilp32f",
+      "march": "rv32imafc_zba_zbb_zbc_zbs_xw"
+    },
     "hwids": [
       [
         "0x1A86",

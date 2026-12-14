@@ -1,23 +1,28 @@
 {
   "build": {
+    "clock_source": "hse+pll",
     "core": "ch32h4",
     "cpu_core": "v3f",
-    "clock_source": "hse+pll",
     "extra_flags": "-DCH32H417 -DCH32H41x -DARDUINO_ARCH_CH32H4",
     "f_cpu": "400000000L",
+    "floating_point": "hard",
+    "fpu": {
+      "mabi": "ilp32f",
+      "march": "rv32imafc_zba_zbb_zbc_zbs_xw"
+    },
     "hwids": [
       [
         "0x1A86",
         "0x8010"
       ]
     ],
-    "mabi": "ilp32f",
-    "march": "rv32imafc_zba_zbb_zbc_zbs_xw",
+    "mabi": "ilp32",
+    "march": "rv32imac_zba_zbb_zbc_zbs_xw",
     "mcu": "ch32h417qeu6",
+    "package": "CH32H417QEU6",
     "series": "ch32h417",
     "spl_series": "ch32h417",
-    "variant": "CH32H417QEU6_EVT_R0",
-    "package": "CH32H417QEU6"
+    "variant": "CH32H417QEU6_EVT_R0"
   },
   "debug": {
     "onboard_tools": [
