@@ -782,6 +782,15 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         base_json["build"]["variant"] = "ch32v307_evt"
     if chip_l.startswith("ch32l103"):
         base_json["build"]["variant"] = "ch32l103_evt"
+    if chip_l.startswith("ch32v208"):
+        # WCH's OpenOCD takes the flash size from the chip's ESIG (0x1FFFF7E0),
+        # which says 160 KB on the CH32V208, and programs nothing above it
+        # ("no flash bank found for address 0x00028000"); no flash bank setting
+        # changes that. The board's 448 KB (BLE firmware is ~200 KB) are
+        # written by wlink, and debugging with OpenOCD lets wlink load the
+        # firmware first (load_cmds = preload, platform.py).
+        base_json["upload"]["protocol"] = "wlink"
+        base_json["debug"]["openocd_flash_size"] = 160 * 1024
     if chip_l.startswith("ch32v407") or chip_l.startswith("ch32v467"):
         base_json["build"]["core"] = "openwch"
         base_json["build"]["clock_source"] = "hse+pll"

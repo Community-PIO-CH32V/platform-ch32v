@@ -20,6 +20,7 @@
       "wch-link"
     ],
     "openocd_config": "wch-riscv.cfg",
+    "openocd_flash_size": 163840,
     "svd_path": "CH32V208xx.svd"
   },
   "frameworks": [
@@ -54,7 +55,7 @@
         32768
       ]
     ],
-    "protocol": "wch-link",
+    "protocol": "wlink",
     "protocols": [
       "wch-link",
       "minichlink",
