@@ -93,25 +93,25 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/76d4c110f5f6f3b314a303156ba3dc86e06d7a76.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/831cd19edb7f92905182297aeda5cdbea312f949.zip"
     },
     "framework-wch-harmony-liteos": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-harmony-liteos/archive/e5490a5e45878f60e8c0474a59edd69516d61444.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-harmony-liteos/archive/152b7bf801f813e44c2e8555e9fd1e72291aff38.zip"
     },
     "framework-wch-rtthread": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-rtthread/archive/29cfa00a28230afaa143e3ebf193046dc15261db.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-rtthread/archive/3afcc085f1c4181eef147249a332d8860401f6b4.zip"
     },
     "framework-wch-tencentos": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-tencentos/archive/9a28e573e7ef89f41dc1bd72a0ea99b1eb4fd620.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-tencentos/archive/51459db978516523a999de3c61fd6a1a80c5de56.zip"
     },
     "framework-arduinoch32v003": {
       "type": "framework",
@@ -129,13 +129,13 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#334f8ea1a908bd4a767cfae8eae989b16ddbf6da"
+      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#a9dead83e3188accfd966495012a42696c267592"
     },
     "framework-arduino-ch32-community": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#e5a3d44dff1e850a42fa56b7626c9607d8412d55"
+      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#04c986bce682a0849f16a15dfd33dc347f41c413"
     },
     "framework-arduino-uiap-hid": {
       "type": "framework",

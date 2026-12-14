@@ -12,6 +12,10 @@ class WCHChipSeries:
     svd_file: str # e.g. CH32V20xxx.svd
     spl_series: str
     supported_frameworks: List[str] # assumed support for **every** chip in the series.
+    # has a single-precision FPU: the startup code of its SDK sets mstatus.FS.
+    # Boards get build.fpu, the hard-float -march/-mabi pair for
+    # board_build.floating_point = softfp (its march) and hard (both).
+    fpu: bool = False
 
 # frameworks (nonos-sdk always assumed supported)
 ALL_ADDITIONAL_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os", "ch32fun"]
@@ -22,10 +26,10 @@ CH32V103 = WCHChipSeries("QingKe V3A", "rv32imac", "ilp32", "CH32V103xx.svd", "c
 CH32V203 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32V203xx.svd", "ch32v20x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V205 = WCHChipSeries("QingKe V3B", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH32V205xx.svd", "ch32v205", [])
 CH32V208 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V208xx.svd", "ch32v20x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32V303 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V303xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32V305 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V305xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32V307 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V307xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
-CH32V317 = WCHChipSeries("QingKe V4C", "rv32imacxw", "ilp32", "CH32V317xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:])
+CH32V303 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V303xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:], fpu=True)
+CH32V305 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V305xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:], fpu=True)
+CH32V307 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V307xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:], fpu=True)
+CH32V317 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V317xx.svd", "ch32v30x", ALL_ADDITIONAL_FRAMEWORKS[:], fpu=True)
 # CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun; Arduino only for the
 # CH32V407VET6, the one variant of the openwch core, see known_openwchcore_variants)
 CH32V4X7_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
@@ -36,11 +40,11 @@ CH32X035 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32X035xx.svd", 
 # The core has the bit manipulation (B) extension; the WCH EVT projects enable it,
 # which MounRiver turns into _zba_zbb_zbc_zbs. Like the EVT, no hardware float ABI.
 CH32X3X5_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
-CH32X315 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
-CH32X305 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:])
+CH32X315 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:], fpu=True)
+CH32X305 = WCHChipSeries("QingKe V3F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32X315xx.svd", "ch32x3x5", CH32X3X5_FRAMEWORKS[:], fpu=True)
 CH32L103 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32L103xx.svd", "ch32l10x", ALL_ADDITIONAL_FRAMEWORKS[:])
 # WCH ships FreeRTOS and RT-Thread for each core (the _V3F and _V5F boards; the plain board builds the V3F)
-CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["freertos", "rt-thread", "ch32fun"])
+CH32H417 = WCHChipSeries("QingKe V3F + V5F", "rv32imac_zba_zbb_zbc_zbs_xw", "ilp32", "CH32H417xx.svd", "ch32h417", ["freertos", "rt-thread", "ch32fun"], fpu=True)
 # actually CH565, CH569
 CH56X = WCHChipSeries("CH56x Series", "rv32imac", "ilp32", "CH56Xxx.svd", "ch56x", ["ch32fun"])
 # no actual board definition for this yet
@@ -495,8 +499,26 @@ known_boards: List[KnownBoard] = [
                "https://www.aliexpress.com/item/1005005793197807.html", "W.CH"),
     KnownBoard("usb_pdmon_ch32x035g8u6", "USB PDMon", get_chip("CH32X035G8U6"), 
                "https://github.com/dragonlock2/kicadboards/tree/main/breakouts/usb_pdmon", "Matthew Tran"),
-    KnownBoard("ch32l103c8t6_evt_r0", "CH32L103C8T6-EVT-R0", get_chip("CH32L103C8T6"), 
+    KnownBoard("ch32l103c8t6_evt_r0", "CH32L103C8T6-EVT-R0", get_chip("CH32L103C8T6"),
                "https://ja.aliexpress.com/item/1005006671545123.html", "W.CH", clock_source="hse+pll"),
+    # CH32H417QEU6 EVT board for the ch32h4 Arduino core
+    # (Community-PIO-CH32V/ArduinoCore-CH32H4), set up as its boards.txt: the
+    # V3F core, hard float, 912K flash (the "0k filesystem" menu entry) and
+    # 896K for data. The core brings its own macros, startup and linker script.
+    KnownBoard("ch32h417qeu6_evt_r0", "CH32H417QEU6-R0-1v1", get_chip("CH32H417QEU6"),
+               "https://www.wch-ic.com/products/CH32H417.html", "WCH", {
+                   "frameworks": ["arduino"],
+                   "build.core": "ch32h4",
+                   "build.cpu_core": "v3f",
+                   "build.extra_flags": "-DCH32H417 -DCH32H41x -DARDUINO_ARCH_CH32H4",
+                   "build.variant": "CH32H417QEU6_EVT_R0",
+                   "build.package": "CH32H417QEU6",
+                   "build.floating_point": "hard",
+                   "debug": {"onboard_tools": ["wch-link"], "openocd_config": "wch-riscv.cfg"},
+                   "upload.maximum_ram_size": 896 * 1024,
+                   "upload.maximum_size": 912 * 1024,
+                   "upload.protocols": ["wch-link", "isp"],
+               }, clock_source="hse+pll"),
 ]
 
 # Describe known OpenWCH Arduino variants so that we can auto-add them
@@ -777,6 +799,15 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         zephyr_board, flash_address = ZEPHYR_BOARDS[chip_l]
         base_json["frameworks"].append("zephyr")
         base_json["build"]["zephyr"] = {"variant": zephyr_board, "flash_address": flash_address}
+    if info.chip_type.fpu:
+        # "f" after "a" (canonical order imafdc): rv32imacxw -> rv32imafcxw,
+        # rv32imac_zba_zbb_zbc_zbs_xw -> rv32imafc_zba_zbb_zbc_zbs_xw. Every
+        # toolchain of the platform (WCH's GCC 8/12/15, xPack) has ilp32f
+        # libraries for these.
+        base, sep, rest = arch.partition("_")
+        assert base.startswith("rv32ima") and "f" not in base[4:], arch
+        base_json["build"]["fpu"] = {"march": base.replace("rv32ima", "rv32imaf", 1) + sep + rest,
+                                     "mabi": "ilp32f"}
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
     add_ch32community_arduino_info(base_json, patch_info, info)
     base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))

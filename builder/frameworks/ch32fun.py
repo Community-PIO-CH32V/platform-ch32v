@@ -40,6 +40,15 @@ elif chip_name.startswith(("ch32v00", "ch32m007")):
     # Makefile passes -DCH32V00x=1; the boards only have WCH's CH32V00Xx.
     env.Append(CPPDEFINES=[("CH32V00x", 1)])
 
+# ch32fun's startup code turns the FPU on (mstatus.FS) on the CH32V30x and
+# CH32H41x unless DISABLED_FLOAT is defined, which its Makefile does when it
+# builds without the FPU (ENABLE_FPU=0: -march=rv32imac -mabi=ilp32). Do the
+# same for a chip with an FPU whose -march has no "f"
+# (board_build.floating_point = soft, the default).
+march_base = str(board.get("build.march", "")).split("_")[0].lower()
+if board.get("build.fpu", {}) and "f" not in march_base[len("rv32"):]:
+    env.Append(CPPDEFINES=["DISABLED_FLOAT"])
+
 # Add include paths and defines
 env.Append(
     CPPPATH=[

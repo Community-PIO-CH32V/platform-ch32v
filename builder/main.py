@@ -33,6 +33,37 @@ platform = env.PioPlatform()
 board_config = env.BoardConfig()
 chip_name = str(board_config.get("build.mcu", "")).lower()
 
+# board_build.floating_point: soft (no FPU instructions), softfp (FPU
+# instructions, floats still passed in integer registers: links with
+# soft-float libraries such as WCH's precompiled BLE and network libraries)
+# or hard (FPU instructions, ilp32f: floats passed in FPU registers). The
+# board's build.march/mabi are the soft-float pair; chips with an FPU list
+# the hard-float pair in build.fpu (from gen_boarddefs.py), and a board can
+# default to another mode with build.floating_point. This sets build.march
+# and build.mabi before the toolchain is chosen and before any framework or
+# Arduino core reads them. The RTOS packages save the FPU registers on a task
+# switch whenever the compiler targets the FPU (__riscv_flen).
+floating_point = str(board_config.get("build.floating_point", "soft")).strip().lower()
+if floating_point not in ("soft", "softfp", "hard"):
+    sys.stderr.write(
+        "Error: board_build.floating_point = %s: use soft, softfp or hard.\n" % floating_point)
+    env.Exit(1)
+if floating_point != "soft":
+    fpu = board_config.get("build.fpu", {})
+    if not fpu:
+        sys.stderr.write(
+            "Error: board_build.floating_point = %s, but %s has no FPU.\n"
+            % (floating_point, chip_name.upper()))
+        env.Exit(1)
+    if "zephyr" in env.get("PIOFRAMEWORK", []):
+        sys.stderr.write(
+            "Error: board_build.floating_point does not apply to Zephyr; set "
+            "CONFIG_FPU=y in the project's prj.conf.\n")
+        env.Exit(1)
+    board_config.update("build.march", fpu["march"])
+    if floating_point == "hard":
+        board_config.update("build.mabi", fpu["mabi"])
+
 # The toolchain's executables are named after its GCC version. The package
 # version encodes it in the second field: 1.80300.x is GCC 8.3, 1.120200.x
 # GCC 12.2, 1.150200.x GCC 15.2.
@@ -72,6 +103,28 @@ env.Replace(
     SIZEPRINTCMD="$SIZETOOL --format=berkeley $SOURCES",
     PROGSUFFIX=".elf",
 )
+
+if toolchain == "wch" and gcc_major < 12:
+    # WCH's GCC 8 knows "xw" but no "_z..." extensions, such as the
+    # CH32X3x5's and CH32H41x's Zba/Zbb/Zbc/Zbs (bit manipulation). These only
+    # add instructions, so code without them runs on these chips too, just
+    # without those instructions. Drop them, and write "xw" in the only form
+    # GCC 8 accepts ("rv32imafcxw", not "rv32imafc_xw"). Without
+    # board_build.gcc_version, a host whose default is GCC 8 uses xPack for
+    # these chips (see platform.py), which keeps them.
+    march = str(board_config.get("build.march", ""))
+    base, *extensions = march.split("_")
+    if extensions:
+        xw = base.endswith("xw") or "xw" in extensions
+        if base.endswith("xw"):
+            base = base[:-2]
+        unknown = [e for e in extensions if e and e != "xw" and not e.startswith("z")]
+        if unknown:
+            sys.stderr.write(
+                "Error: WCH's GCC 8 does not know the -march extensions %s of %s; "
+                "use board_build.gcc_version = 12 or 15.\n" % (", ".join(unknown), march))
+            env.Exit(1)
+        board_config.update("build.march", base + ("xw" if xw else ""))
 
 if toolchain == "xpack":
     # Upstream GCC has no WCH "xw" extension and needs the CSR and fence.i

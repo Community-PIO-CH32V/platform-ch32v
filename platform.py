@@ -73,7 +73,10 @@ class Ch32vPlatform(PlatformBase):
 
     @staticmethod
     def gcc8_unsupported(march="", mcu="", frameworks=()) -> bool:
-        """True if WCH's GCC 8 cannot build for this chip and framework."""
+        """True if WCH's GCC 8 is not the right default for this chip and
+        framework: it cannot build it, or (for "_z..." extensions such as the
+        CH32X3x5's and CH32H41x's Zb*) only without those instructions, which
+        builder/main.py then drops."""
         if isinstance(frameworks, str):
             frameworks = [f.strip() for f in frameworks.split(",")]
         return ("_z" in str(march).lower()

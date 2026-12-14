@@ -4,6 +4,10 @@
     "core": "openwch",
     "extra_flags": "-DCH32X315MC -DCH32X3X5 -DCH32X3x5 -DCH32X315",
     "f_cpu": "480000000L",
+    "fpu": {
+      "mabi": "ilp32f",
+      "march": "rv32imafc_zba_zbb_zbc_zbs_xw"
+    },
     "hwids": [
       [
         "0x1A86",
