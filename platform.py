@@ -179,18 +179,18 @@ class Ch32vPlatform(PlatformBase):
         # Windows. Both systypes get the x86 build: the x64 build of 0.1.2
         # fails with a driver error on Windows, and x86 works against the WCH
         # drivers as well.
-        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-windows",
-        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-windows",
+        "windows_amd64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261214-windows",
+        "windows_x86": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261214-windows",
         # No Windows ARM64 or ARM32 builds.
         # Linux
-        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-linux",
+        "linux_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261214-linux",
         #"linux_i686": "",
         #"linux_aarch64": "",
         #"linux_armv7l": "",
         #"linux_armv6l": "",
         # Mac (Intel and ARM are separate)
-        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-mac_x64",
-        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261212-mac_arm64"
+        "darwin_x86_64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261214-mac_x64",
+        "darwin_arm64": "https://github.com/Community-PIO-CH32V/tool-wlink.git#0.24.261214-mac_arm64"
     }
     # wchisp (upload_protocol = isp), pinned to tags of the OS branches of
     # tool-wchisp in the same way as wlink above. The binaries come from
@@ -481,6 +481,16 @@ class Ch32vPlatform(PlatformBase):
                     # for debugging core 1 we have to connect to localhost:3334 instead of :3333
                     if board.manifest.get("build", {}).get("cpu_core", "v3f") == "v5f":
                         debug_port = "localhost:3334"
+                # WCH's OpenOCD programs only the flash size in the chip's ESIG
+                # (board debug.openocd_flash_size, 160 KB on the CH32V208): on
+                # a board with more flash, the upload tool (wlink by default)
+                # loads the firmware before the session instead of GDB's load.
+                openocd_flash_size = int(debug.get("openocd_flash_size", 0))
+                if openocd_flash_size and int(
+                        board.manifest.get("upload", {}).get("maximum_size", 0)) > openocd_flash_size:
+                    debug_load_cmds = "preload"
+                else:
+                    debug_load_cmds = None
                 debug["tools"][tool] = {
                     "init_cmds": openocd_reset_cmds + init_cmds,
                     "server": {
@@ -491,6 +501,8 @@ class Ch32vPlatform(PlatformBase):
                     # reference opened port
                     "port": debug_port
                 }
+                if debug_load_cmds:
+                    debug["tools"][tool]["load_cmds"] = debug_load_cmds
             elif tool == "minichlink":
                 debug["tools"][tool] = {
                     "server": {
