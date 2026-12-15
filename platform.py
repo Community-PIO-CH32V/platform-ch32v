@@ -1011,6 +1011,16 @@ class Ch32vPlatform(PlatformBase):
                 debug_config.server["arguments"].extend(
                     ["-c", "adapter speed %s" % debug_config.speed]
                 )
+        # GDB's load only halts the core before WCH's flash driver writes, so
+        # a DMA of the old firmware (Ethernet, USB, ...) keeps writing into
+        # the SRAM that holds the flash algorithm and its data. "reset halt"
+        # resets the peripherals as well (OpenOCD's "program" does "reset
+        # init" for the same reason). Not on the dual-core CH32H41x, whose
+        # sessions load with the upload tool (preload) anyway.
+        server = debug_config.server or {}
+        if "openocd" in server.get("executable", "") and "wch-dual-core.cfg" not in server.get("arguments", []):
+            server["arguments"].extend([
+                "-c", "foreach t [target names] { $t configure -event gdb-flash-erase-start {reset halt} }"])
         # The whole flash for GDB's load and memory map: WCH's OpenOCD sizes
         # the flash bank from the ESIG (160 KB on the CH32V208) or a table
         # (900 KB on the CH32H41x) unless "wch_riscv unfreeze" makes it
