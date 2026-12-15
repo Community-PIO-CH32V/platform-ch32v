@@ -495,15 +495,11 @@ class Ch32vPlatform(PlatformBase):
                             "   monitor targets wch_riscv.cpu.1",
                             "end",
                         ] + openocd_reset_cmds[3:]
-                # WCH's OpenOCD programs only the flash size in the chip's ESIG
-                # (board debug.openocd_flash_size, 160 KB on the CH32V208): on
-                # a board with more flash, the upload tool (wlink by default)
-                # loads the firmware before the session instead of GDB's load.
                 # On the CH32H41x GDB's load fails on images with separate
-                # sections (debug.openocd_preload, see gen_boarddefs.py).
-                openocd_flash_size = int(debug.get("openocd_flash_size", 0))
-                if debug.get("openocd_preload", False) or (openocd_flash_size and int(
-                        board.manifest.get("upload", {}).get("maximum_size", 0)) > openocd_flash_size):
+                # sections, so the upload tool (wlink by default) loads the
+                # firmware before the session (debug.openocd_preload, see
+                # gen_boarddefs.py).
+                if debug.get("openocd_preload", False):
                     debug_load_cmds = "preload"
                 else:
                     debug_load_cmds = None
@@ -1015,6 +1011,15 @@ class Ch32vPlatform(PlatformBase):
                 debug_config.server["arguments"].extend(
                     ["-c", "adapter speed %s" % debug_config.speed]
                 )
+        # The whole flash for GDB's load and memory map: WCH's OpenOCD sizes
+        # the flash bank from the ESIG (160 KB on the CH32V208) or a table
+        # (900 KB on the CH32H41x) unless "wch_riscv unfreeze" makes it
+        # 2000 KB. It must follow init, so it comes after all the
+        # configuration commands, and before GDB connects.
+        if (board_cfg.get("debug.openocd_unfreeze", False)
+                and "openocd" in (debug_config.server or {}).get("executable", "")):
+            debug_config.server["arguments"].extend(
+                ["-c", "init", "-c", "wch_riscv unfreeze"])
 
     @staticmethod
     def _configure_debug_rtos(debug_config):

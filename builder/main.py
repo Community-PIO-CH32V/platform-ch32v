@@ -367,7 +367,8 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
     openocd_args.extend(["-c", "init"])
     # WCH's OpenOCD sizes the flash bank from the chip's ESIG (160 KB on the
     # CH32V208) or a built-in table (900 KB on the CH32H41x, which has 960 KB)
-    # and skips everything above. "wch_riscv unfreeze" (MounRiver's "non-zero
+    # and skips everything above ("no flash bank found for address ...");
+    # then only the verify fails. "wch_riscv unfreeze" (MounRiver's "non-zero
     # wait area" option) makes the bank 2000 KB; it must come after init.
     if board_config.get("debug.openocd_unfreeze", False):
         openocd_args.extend(["-c", "wch_riscv unfreeze"])
@@ -393,26 +394,6 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
 
     if upload_bin:
         upload_actions.insert(0, env.VerboseAction(_set_program_address, "Reading the start address of $SOURCE"))
-
-    # WCH's OpenOCD programs only the flash size in the chip's ESIG (160 KB
-    # on the CH32V208) and skips the rest ("no flash bank found for
-    # address ..."); then only the verify fails.
-    openocd_flash_size = int(board_config.get("debug.openocd_flash_size", 0))
-
-    def _check_openocd_flash_size(target, source, env):
-        # defined further down, with the flash/RAM split check
-        size = _flash_image_size(env.subst(os.path.join("$BUILD_DIR", "${PROGNAME}.elf")))
-        if size > openocd_flash_size:
-            sys.stderr.write(
-                "Error: the firmware is %d bytes, but WCH's OpenOCD (upload_protocol = %s) "
-                "programs only the first %d KB of the %s. Use upload_protocol = wlink "
-                "(the default for this board) or minichlink.\n"
-                % (size, upload_protocol, openocd_flash_size // 1024, board_config.get("build.mcu", "chip").upper()))
-            env.Exit(1)
-        return None
-
-    if openocd_flash_size:
-        upload_actions.insert(0, env.VerboseAction(_check_openocd_flash_size, "Checking the firmware size for OpenOCD"))
 
 # WCHISP
 elif upload_protocol == "isp":
