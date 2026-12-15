@@ -25,10 +25,13 @@
     "variant": "CH32H417QEU6_EVT_R0"
   },
   "debug": {
+    "core": "v5f",
     "onboard_tools": [
       "wch-link"
     ],
-    "openocd_config": "wch-riscv.cfg"
+    "openocd_config": "wch-dual-core.cfg",
+    "openocd_preload": true,
+    "openocd_unfreeze": true
   },
   "frameworks": [
     "arduino"
@@ -37,8 +40,9 @@
   "upload": {
     "maximum_ram_size": 917504,
     "maximum_size": 933888,
-    "protocol": "wch-link",
+    "protocol": "wlink",
     "protocols": [
+      "wlink",
       "wch-link",
       "isp"
     ]

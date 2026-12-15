@@ -25,6 +25,8 @@
       "wch-link"
     ],
     "openocd_config": "wch-dual-core.cfg",
+    "openocd_preload": true,
+    "openocd_unfreeze": true,
     "svd_path": "CH32H417xx.svd"
   },
   "frameworks": [
@@ -38,7 +40,7 @@
   "upload": {
     "maximum_ram_size": 131072,
     "maximum_size": 491520,
-    "protocol": "wch-link",
+    "protocol": "wlink",
     "protocols": [
       "wch-link",
       "minichlink",

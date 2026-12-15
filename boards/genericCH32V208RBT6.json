@@ -20,7 +20,7 @@
       "wch-link"
     ],
     "openocd_config": "wch-riscv.cfg",
-    "openocd_flash_size": 163840,
+    "openocd_unfreeze": true,
     "svd_path": "CH32V208xx.svd"
   },
   "frameworks": [
