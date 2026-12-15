@@ -514,10 +514,13 @@ known_boards: List[KnownBoard] = [
                    "build.variant": "CH32H417QEU6_EVT_R0",
                    "build.package": "CH32H417QEU6",
                    "build.floating_point": "hard",
-                   "debug": {"onboard_tools": ["wch-link"], "openocd_config": "wch-riscv.cfg"},
+                   # The sketch runs on the V5F: debug that core (GDB port 3334
+                   # of wch-dual-core.cfg), the V3F only starts it.
+                   "debug": {"onboard_tools": ["wch-link"], "openocd_config": "wch-dual-core.cfg",
+                             "openocd_preload": True, "core": "v5f"},
                    "upload.maximum_ram_size": 896 * 1024,
                    "upload.maximum_size": 912 * 1024,
-                   "upload.protocols": ["wch-link", "isp"],
+                   "upload.protocols": ["wlink", "wch-link", "isp"],
                }, clock_source="hse+pll"),
 ]
 
@@ -791,6 +794,19 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         # firmware first (load_cmds = preload, platform.py).
         base_json["upload"]["protocol"] = "wlink"
         base_json["debug"]["openocd_flash_size"] = 160 * 1024
+    if chip_l.startswith("ch32h41"):
+        # Between two separate sections of an image (the Arduino core's V3F
+        # stub at 0x0 and the V5F code from 0x8000), WCH's OpenOCD detaches the
+        # probe for 500 ms without halting the chip (riscvchip 0xC6 skips the
+        # halt and reset in ch32vx_write). The half-written firmware runs, and
+        # once it reprograms the clocks or sleeps, the next section fails with
+        # "Read-Protect Status Currently Enabled" and the probe hangs until it
+        # is replugged. The upload therefore gives OpenOCD the .bin (one
+        # section, builder/main.py), but wlink is the default: it handles
+        # every layout and is ten times faster. GDB's load writes the sections
+        # one by one too, so debugging loads with the upload tool first.
+        base_json["upload"]["protocol"] = "wlink"
+        base_json["debug"]["openocd_preload"] = True
     if chip_l.startswith("ch32v407") or chip_l.startswith("ch32v467"):
         base_json["build"]["core"] = "openwch"
         base_json["build"]["clock_source"] = "hse+pll"

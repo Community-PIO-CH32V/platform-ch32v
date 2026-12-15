@@ -472,6 +472,7 @@ class Ch32vPlatform(PlatformBase):
                     "-c", "gdb_port 3333; tcl_port disabled; telnet_port disabled"
                 ])
                 debug_port = "localhost:3333"
+                tool_reset_cmds = openocd_reset_cmds
                 # for h41x dual core chips: enable " -c page_erase". We can see that based on the openocd_config ("wch-dual-core.cfg")
                 if debug.get("openocd_config", "").find("wch-dual-core.cfg") != -1:
                     server_args.extend([
@@ -479,20 +480,35 @@ class Ch32vPlatform(PlatformBase):
                     ])
                     # check if we are v3f (core0) or v5f (core1)
                     # for debugging core 1 we have to connect to localhost:3334 instead of :3333
-                    if board.manifest.get("build", {}).get("cpu_core", "v3f") == "v5f":
+                    # (debug.core: the core to debug when it is not the build's cpu_core,
+                    # e.g. the Arduino core's sketch runs on the V5F)
+                    if debug.get("core", board.manifest.get("build", {}).get("cpu_core", "v3f")) == "v5f":
                         debug_port = "localhost:3334"
+                        # "reset halt" halts both cores, and GDB's continue
+                        # resumes only the V5F, which waits for the V3F to
+                        # wake it: resume the V3F, the V5F stays halted.
+                        tool_reset_cmds = [
+                            "define pio_reset_halt_target",
+                            "   monitor reset halt",
+                            "   monitor targets wch_riscv.cpu.0",
+                            "   monitor resume",
+                            "   monitor targets wch_riscv.cpu.1",
+                            "end",
+                        ] + openocd_reset_cmds[3:]
                 # WCH's OpenOCD programs only the flash size in the chip's ESIG
                 # (board debug.openocd_flash_size, 160 KB on the CH32V208): on
                 # a board with more flash, the upload tool (wlink by default)
                 # loads the firmware before the session instead of GDB's load.
+                # On the CH32H41x GDB's load fails on images with separate
+                # sections (debug.openocd_preload, see gen_boarddefs.py).
                 openocd_flash_size = int(debug.get("openocd_flash_size", 0))
-                if openocd_flash_size and int(
-                        board.manifest.get("upload", {}).get("maximum_size", 0)) > openocd_flash_size:
+                if debug.get("openocd_preload", False) or (openocd_flash_size and int(
+                        board.manifest.get("upload", {}).get("maximum_size", 0)) > openocd_flash_size):
                     debug_load_cmds = "preload"
                 else:
                     debug_load_cmds = None
                 debug["tools"][tool] = {
-                    "init_cmds": openocd_reset_cmds + init_cmds,
+                    "init_cmds": tool_reset_cmds + init_cmds,
                     "server": {
                         "package": "tool-openocd-riscv-wch",
                         "executable": "bin/openocd",
@@ -503,6 +519,10 @@ class Ch32vPlatform(PlatformBase):
                 }
                 if debug_load_cmds:
                     debug["tools"][tool]["load_cmds"] = debug_load_cmds
+                # The ch32h4 Arduino core has no main() (the V5F starts in
+                # ch32h4_v5f_main), so stop at the sketch's setup() instead.
+                if board.manifest.get("build", {}).get("core", "") == "ch32h4":
+                    debug["tools"][tool]["init_break"] = "tbreak setup"
             elif tool == "minichlink":
                 debug["tools"][tool] = {
                     "server": {

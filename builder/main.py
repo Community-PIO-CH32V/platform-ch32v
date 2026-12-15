@@ -355,11 +355,20 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
     zephyr_flash_address = board_config.get("build.zephyr.flash_address", "0x00000000")
     if "zephyr" in frameworks and int(zephyr_flash_address, 16) != 0:
         openocd_args.extend(["-c", "wlink_set_address %s" % zephyr_flash_address])
+    # CH32H41x: between two separate sections of an ELF, WCH's OpenOCD lets
+    # the half-written firmware run for 500 ms, and the next section fails once
+    # it has reprogrammed the clocks or gone to sleep ("Read-Protect Status
+    # Currently Enabled", see gen_boarddefs.py). The .bin is one section.
+    # It starts at the lowest load address (0x10000 for a V5F image).
+    upload_bin = board_config.get("build.mcu", "").lower().startswith("ch32h41")
+    if upload_bin:
+        upload_target = target_bin
+    env.Replace(OPENOCD_PROGRAM_ADDRESS="")
     openocd_args.extend(
         [
             "-c", "init",
             "-c", "halt",
-            "-c", "program {$SOURCE} verify reset",
+            "-c", "program {$SOURCE} $OPENOCD_PROGRAM_ADDRESS verify reset",
             "-c", "shutdown"
         ]
     )
@@ -369,6 +378,15 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
         UPLOADCMD="$UPLOADER $UPLOADERFLAGS",
     )
     upload_actions = [env.VerboseAction("$UPLOADCMD", "Uploading $SOURCE")]
+
+    def _set_program_address(target, source, env):
+        # defined further down, with the flash/RAM split check
+        env.Replace(OPENOCD_PROGRAM_ADDRESS="0x%08X" % _flash_image_start(
+            env.subst(os.path.join("$BUILD_DIR", "${PROGNAME}.elf"))))
+        return None
+
+    if upload_bin:
+        upload_actions.insert(0, env.VerboseAction(_set_program_address, "Reading the start address of $SOURCE"))
 
     # WCH's OpenOCD programs only the flash size in the chip's ESIG (160 KB
     # on the CH32V208) and skips the rest ("no flash bank found for
@@ -618,6 +636,26 @@ def _flash_image_size(elf_path):
         if p_type == 1 and filesz and paddr < 0x20000000:  # PT_LOAD in flash
             end = max(end, (paddr & 0x00FFFFFF) + filesz)  # 0x0 and 0x08000000 alias
     return end
+
+
+def _flash_image_start(elf_path):
+    """Lowest flash address the firmware occupies, where objcopy -O binary
+    starts the .bin: the first load segment below the RAM; 0 if unknown."""
+    try:
+        with open(elf_path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return 0
+    if data[:5] != b"\x7fELF\x01":
+        return 0
+    phoff, = struct.unpack_from("<I", data, 28)
+    phentsize, phnum = struct.unpack_from("<HH", data, 42)
+    starts = []
+    for i in range(phnum):
+        p_type, _, _, paddr, filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
+        if p_type == 1 and filesz and paddr < 0x20000000:  # PT_LOAD in flash
+            starts.append(paddr & 0x00FFFFFF)  # 0x0 and 0x08000000 alias
+    return min(starts) if starts else 0
 
 
 def _check_memory_split(target, source, env):
