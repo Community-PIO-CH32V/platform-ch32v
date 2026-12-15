@@ -517,7 +517,7 @@ known_boards: List[KnownBoard] = [
                    # The sketch runs on the V5F: debug that core (GDB port 3334
                    # of wch-dual-core.cfg), the V3F only starts it.
                    "debug": {"onboard_tools": ["wch-link"], "openocd_config": "wch-dual-core.cfg",
-                             "openocd_preload": True, "core": "v5f"},
+                             "openocd_preload": True, "openocd_unfreeze": True, "core": "v5f"},
                    "upload.maximum_ram_size": 896 * 1024,
                    "upload.maximum_size": 912 * 1024,
                    "upload.protocols": ["wlink", "wch-link", "isp"],
@@ -807,6 +807,9 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         # one by one too, so debugging loads with the upload tool first.
         base_json["upload"]["protocol"] = "wlink"
         base_json["debug"]["openocd_preload"] = True
+        # OpenOCD's flash bank is 900 KB on this family (a built-in size, the
+        # chip has 960 KB) unless "wch_riscv unfreeze" makes it 2000 KB.
+        base_json["debug"]["openocd_unfreeze"] = True
     if chip_l.startswith("ch32v407") or chip_l.startswith("ch32v467"):
         base_json["build"]["core"] = "openwch"
         base_json["build"]["clock_source"] = "hse+pll"

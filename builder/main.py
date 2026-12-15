@@ -364,9 +364,15 @@ if upload_protocol in debug_tools and upload_protocol != "minichlink":
     if upload_bin:
         upload_target = target_bin
     env.Replace(OPENOCD_PROGRAM_ADDRESS="")
+    openocd_args.extend(["-c", "init"])
+    # WCH's OpenOCD sizes the flash bank from the chip's ESIG (160 KB on the
+    # CH32V208) or a built-in table (900 KB on the CH32H41x, which has 960 KB)
+    # and skips everything above. "wch_riscv unfreeze" (MounRiver's "non-zero
+    # wait area" option) makes the bank 2000 KB; it must come after init.
+    if board_config.get("debug.openocd_unfreeze", False):
+        openocd_args.extend(["-c", "wch_riscv unfreeze"])
     openocd_args.extend(
         [
-            "-c", "init",
             "-c", "halt",
             "-c", "program {$SOURCE} $OPENOCD_PROGRAM_ADDRESS verify reset",
             "-c", "shutdown"

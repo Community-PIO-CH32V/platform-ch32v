@@ -30,7 +30,8 @@
       "wch-link"
     ],
     "openocd_config": "wch-dual-core.cfg",
-    "openocd_preload": true
+    "openocd_preload": true,
+    "openocd_unfreeze": true
   },
   "frameworks": [
     "arduino"

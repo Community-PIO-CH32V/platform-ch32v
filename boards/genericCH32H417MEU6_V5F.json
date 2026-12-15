@@ -26,6 +26,7 @@
     ],
     "openocd_config": "wch-dual-core.cfg",
     "openocd_preload": true,
+    "openocd_unfreeze": true,
     "svd_path": "CH32H417xx.svd"
   },
   "frameworks": [
