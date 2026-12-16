@@ -1050,18 +1050,20 @@ elif upload_protocol == "isp":
     erase_label = "Erase Flash (ISP)"
 elif access_via_openocd:
     if chip_name.startswith("ch32h41"):
-        # THE EXCEPTION, and it is not a preference. An openocd erase on this
-        # part clears only the first 448 KB of the 960 KB user area, so
-        # anything a previous write left above that survives; what boots is
-        # then half old and half new, which presents as a boot loop rather
-        # than as a failed erase. The core's hardware harness erases with
-        # wlink for this reason and warns against mixing the two tools.
+        # THE EXCEPTION, and it is not a preference. The dual-core config
+        # runs OpenOCD with "page_erase" (so that a V3F and a V5F upload keep
+        # each other's image), and in that mode WCH's driver erases pages only
+        # while it writes: "flash erase_sector 0 0 last" reports success and
+        # erases nothing (tested on the CH32H417, OpenOCD v2.13). Without
+        # page_erase it erases the whole chip, but the arguments come from the
+        # debug server here. What boots after a "successful" erase is then the
+        # old firmware.
         #
         # Substituting wlink here is safe because this branch means a debug
         # probe is already the upload path, and platform.py marks tool-wlink
         # non-optional for every board, so it is always installed.
         erase_action = generate_wlink_action(
-            ["erase"], "Erasing Flash (wlink: openocd erases only 448 KB here)")
+            ["erase"], "Erasing Flash (wlink: OpenOCD erases nothing with page_erase)")
     else:
         erase_action = generate_openocd_action([
             "-c", "\"flash probe 0\"",
