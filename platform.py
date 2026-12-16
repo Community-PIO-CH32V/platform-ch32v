@@ -495,6 +495,27 @@ class Ch32vPlatform(PlatformBase):
                             "   monitor targets wch_riscv.cpu.1",
                             "end",
                         ] + openocd_reset_cmds[3:]
+                    else:
+                        # WCH's SDK startup for the V3F copies main() and the
+                        # rest of .highcode from flash to RAM after the reset.
+                        # WCH's OpenOCD sets every breakpoint in RAM as an
+                        # ebreak in memory (also "hw" ones), so the copy
+                        # overwrote debug_init_break and the session never
+                        # stopped. Run until the copy writes main's second
+                        # word (the access watchpoint fires before that store,
+                        # main's first word is copied by then; a write
+                        # watchpoint would be ignored by GDB when the RAM
+                        # still holds the same code), then set the break.
+                        tool_reset_cmds = [
+                            "define pio_reset_halt_target",
+                            "   monitor reset halt",
+                            "   if (unsigned int)&main >= 0x20000000",
+                            "      awatch *(int *)((char *)&main + 4)",
+                            "      continue",
+                            "      delete $bpnum",
+                            "   end",
+                            "end",
+                        ] + openocd_reset_cmds[3:]
                 # On the CH32H41x GDB's load fails on images with separate
                 # sections, so the upload tool (wlink by default) loads the
                 # firmware before the session (debug.openocd_preload, see
