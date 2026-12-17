@@ -385,11 +385,17 @@ class Ch32vPlatform(PlatformBase):
         openocd_reset_cmds = [
             "define pio_reset_halt_target",
             "   monitor reset halt",
+            # GDB doesn't know the monitor command changed the target: without
+            # this it showed the registers from before the reset (empty
+            # debug_init_break)
+            "   maintenance flush register-cache",
             "end",
             "define pio_reset_run_target",
             *reset_run_cmds,
             "end",
         ]
+        # everything after pio_reset_halt_target, for tools that define their own
+        openocd_reset_run_cmds = openocd_reset_cmds[openocd_reset_cmds.index("end") + 1:]
         minichlink_reset_cmds = [
             "define pio_reset_halt_target",
             "   monitor reset halt",
@@ -494,28 +500,37 @@ class Ch32vPlatform(PlatformBase):
                             "   monitor resume",
                             "   monitor targets wch_riscv.cpu.1",
                             "end",
-                        ] + openocd_reset_cmds[3:]
+                        ] + openocd_reset_run_cmds
                     else:
                         # WCH's SDK startup for the V3F copies main() and the
                         # rest of .highcode from flash to RAM after the reset.
                         # WCH's OpenOCD sets every breakpoint in RAM as an
                         # ebreak in memory (also "hw" ones), so the copy
-                        # overwrote debug_init_break and the session never
-                        # stopped. Run until the copy writes main's second
-                        # word (the access watchpoint fires before that store,
-                        # main's first word is copied by then; a write
-                        # watchpoint would be ignored by GDB when the RAM
-                        # still holds the same code), then set the break.
+                        # overwrote them and the session never stopped.
+                        # Run to the end of the copy first: the SDK's label
+                        # _ram_code_loaded is in flash, where a hardware
+                        # breakpoint works (the V3F's data watchpoints fire
+                        # far from their address). Breakpoints that already
+                        # exist (restart) are disabled over the reset and the
+                        # copy and enabled after it, which writes them into
+                        # the copied code. With an empty debug_init_break
+                        # ($pio_skip_startup 0) the session stays at the
+                        # reset, to debug the startup code.
                         tool_reset_cmds = [
                             "define pio_reset_halt_target",
-                            "   monitor reset halt",
-                            "   if (unsigned int)&main >= 0x20000000",
-                            "      awatch *(int *)((char *)&main + 4)",
+                            "   if $pio_skip_startup && (unsigned int)&main >= 0x20000000",
+                            "      disable",
+                            "      monitor reset halt",
+                            "      thbreak *_ram_code_loaded",
                             "      continue",
-                            "      delete $bpnum",
+                            "      enable",
+                            "   else",
+                            "      monitor reset halt",
+                            "      maintenance flush register-cache",
                             "   end",
                             "end",
-                        ] + openocd_reset_cmds[3:]
+                            "set $pio_skip_startup = 1",
+                        ] + openocd_reset_run_cmds
                 # On the CH32H41x GDB's load fails on images with separate
                 # sections, so the upload tool (wlink by default) loads the
                 # firmware before the session (debug.openocd_preload, see
@@ -1025,6 +1040,14 @@ class Ch32vPlatform(PlatformBase):
                 and "openocd" in (debug_config.server or {}).get("executable", "")):
             debug_config.server["arguments"].extend(
                 ["-c", "wlink_set_address %s" % zephyr_flash_address])
+        # The V3F's pio_reset_halt_target runs over the startup's copy of the
+        # RAM code, unless debug_init_break is empty
+        if not debug_config.init_break:
+            settings = dict(debug_config.tool_settings)
+            settings["init_cmds"] = [
+                "set $pio_skip_startup = 0" if cmd == "set $pio_skip_startup = 1" else cmd
+                for cmd in settings.get("init_cmds", [])]
+            debug_config.tool_settings = settings
         self._configure_debug_memory_split(debug_config)
         self._configure_debug_rtos(debug_config)
         if debug_config.speed:
