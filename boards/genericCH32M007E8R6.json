@@ -38,7 +38,7 @@
   "name": "Generic CH32M007E8R6",
   "upload": {
     "maximum_ram_size": 8192,
-    "maximum_size": 66560,
+    "maximum_size": 63488,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

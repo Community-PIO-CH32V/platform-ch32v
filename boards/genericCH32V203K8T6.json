@@ -20,6 +20,7 @@
       "wch-link"
     ],
     "openocd_config": "wch-riscv.cfg",
+    "openocd_unfreeze": true,
     "svd_path": "CH32V203xx.svd"
   },
   "frameworks": [
@@ -33,8 +34,9 @@
   ],
   "name": "Generic CH32V203K8T6",
   "upload": {
+    "code_flash_size": 229376,
     "maximum_ram_size": 20480,
-    "maximum_size": 65536,
+    "maximum_size": 229376,
     "protocol": "wch-link",
     "protocols": [
       "wch-link",

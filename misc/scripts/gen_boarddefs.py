@@ -251,11 +251,15 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V007E8R7", 62, 8, 48, "QSOP24", CH32V00X_M007),
     ChipInfo("CH32V007K8U6", 62, 8, 48, "QFN32", CH32V00X_M007),
     ChipInfo("CH32V007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
-    # CH32M007
-    ChipInfo("CH32M007E8R6", 65, 8, 48, "QSOP24", CH32V00X_M007),
-    ChipInfo("CH32M007E8U7", 65, 8, 48, "QFN26C3", CH32V00X_M007),
-    ChipInfo("CH32M007G8R6", 65, 8, 48, "QSOP28", CH32V00X_M007),
-    ChipInfo("CH32M007K8U7", 65, 8, 48, "QFN32", CH32V00X_M007),
+    # CH32M007: 62K code flash like the CH32V007 (CH32V007DS0 table 1-1). WCH's
+    # product page says 65K: that adds the 3328-byte BOOT area, which
+    # WCH-LinkUtility can turn into user flash (datasheet 1.4.2, the V007 too).
+    # It lies at 0x1FFF0000, not behind the 62K, so a firmware linked from 0x0
+    # gets 62K (the sum is 66816 bytes; 65K is WCH's rounding).
+    ChipInfo("CH32M007E8R6", 62, 8, 48, "QSOP24", CH32V00X_M007),
+    ChipInfo("CH32M007E8U7", 62, 8, 48, "QFN26C3", CH32V00X_M007),
+    ChipInfo("CH32M007G8R6", 62, 8, 48, "QSOP28", CH32V00X_M007),
+    ChipInfo("CH32M007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
     # CH32V103
     ChipInfo("CH32V103C6T6", 32, 10, 72, "LQFP48", CH32V103),
     ChipInfo("CH32V103C8U6", 64, 20, 72, "QFN48", CH32V103),
@@ -483,8 +487,7 @@ known_boards: List[KnownBoard] = [
                                 "variant_h": "variant_CH32V203G6_ADAFRUIT_QTPY.h"
                             }
                         },
-                        "upload.protocol": "isp",
-                        "upload.maximum_size": 224*1024 # actually 224K of flash, only first 32K zero-wait-state
+                        "upload.protocol": "isp"
                    }),
     *[metro_ch32v4x7(chip) for chip in ("CH32V407", "CH32V467")],
     KnownBoard("ch32v203c8t6_evt_r0", "CH32V203C8T6-EVT-R0", get_chip("CH32V203C8T6"),
@@ -662,8 +665,8 @@ def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[s
 # the code flash into fast memory at reset. The code flash goes on behind it,
 # slower (non-zero-wait): "code_flash" in KB, from the datasheets (480 KB minus
 # the zero-wait size is the non-zero-wait area on the V208 and V30x, 224 KB
-# minus it on the V203). Firmware may use all of it; the split is chosen by the
-# RAM size. "flash" overrides the board's default maximum_size, in KB.
+# minus it on the V203). Boards default to all of it (maximum_size); the split
+# is chosen by the RAM size. "flash" overrides that default, in KB.
 MEMORY_SPLITS = {
     # CH32V303RC/VC, CH32V307RC/WC/VC, CH32V317
     ("ch32v303rc", "ch32v303vc", "ch32v307", "ch32v317"): {
@@ -682,6 +685,15 @@ MEMORY_SPLITS = {
         "flash": 448,
         "splits": [[128, 64], [144, 48], [160, 32], [160, 32]],
     },
+}
+
+# Chips without a split whose code flash is bigger than the datasheet's flash:
+# the CH32V20x_D6 (CH32V203F6...C8) all have 224 KB (RM memory map: "Code
+# FLASH 224KB max, includes 0 wait and non-0 waiting areas"); only the first
+# 32 or 64 KB are zero-wait. Read back in full on a CH32V203C8T6. Boards
+# default to all of it: a firmware that fits the zero-wait part stays there.
+CODE_FLASH = {
+    tuple("ch32v203" + p for p in ("f6", "f8", "g6", "g8", "k6", "k8", "c6", "c8")): 224,
 }
 
 # Zephyr (framework-zephyr, upstream Zephyr) boards for chips that are exactly
@@ -772,8 +784,17 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
             base_json["upload"]["memory_split"] = [
                 [flash_kb * 1024, ram_kb * 1024] for flash_kb, ram_kb in split_info["splits"]]
             base_json["upload"]["code_flash_size"] = split_info["code_flash"] * 1024
-            if "flash" in split_info:
-                base_json["upload"]["maximum_size"] = split_info["flash"] * 1024
+            base_json["upload"]["maximum_size"] = split_info.get("flash", split_info["code_flash"]) * 1024
+    for prefixes, code_flash_kb in CODE_FLASH.items():
+        if chip_l.startswith(prefixes):
+            base_json["upload"]["code_flash_size"] = code_flash_kb * 1024
+            base_json["upload"]["maximum_size"] = code_flash_kb * 1024
+    if base_json["upload"].get("code_flash_size"):
+        # The ESIG (0x1FFFF7E0) says the datasheet size; WCH's OpenOCD makes
+        # its flash bank that big and skips everything above it ("no flash
+        # bank found", only the verify fails) unless "wch_riscv unfreeze"
+        # makes the bank 2000 KB.
+        base_json["debug"]["openocd_unfreeze"] = True
     # special case some framework support and overrides
     if chip_l.startswith("ch32v003"):
         base_json["frameworks"].append("arduino")
