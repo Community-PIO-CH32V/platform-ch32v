@@ -31,6 +31,7 @@
       "wch-link"
     ],
     "openocd_config": "wch-riscv.cfg",
+    "openocd_unfreeze": true,
     "svd_path": "CH32V203xx.svd"
   },
   "frameworks": [

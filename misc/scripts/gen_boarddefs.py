@@ -251,11 +251,11 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V007E8R7", 62, 8, 48, "QSOP24", CH32V00X_M007),
     ChipInfo("CH32V007K8U6", 62, 8, 48, "QFN32", CH32V00X_M007),
     ChipInfo("CH32V007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
-    # CH32M007
-    ChipInfo("CH32M007E8R6", 65, 8, 48, "QSOP24", CH32V00X_M007),
-    ChipInfo("CH32M007E8U7", 65, 8, 48, "QFN26C3", CH32V00X_M007),
-    ChipInfo("CH32M007G8R6", 65, 8, 48, "QSOP28", CH32V00X_M007),
-    ChipInfo("CH32M007K8U7", 65, 8, 48, "QFN32", CH32V00X_M007),
+    # CH32M007 (62K flash like the CH32V007, CH32V007DS0 table 1-1)
+    ChipInfo("CH32M007E8R6", 62, 8, 48, "QSOP24", CH32V00X_M007),
+    ChipInfo("CH32M007E8U7", 62, 8, 48, "QFN26C3", CH32V00X_M007),
+    ChipInfo("CH32M007G8R6", 62, 8, 48, "QSOP28", CH32V00X_M007),
+    ChipInfo("CH32M007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
     # CH32V103
     ChipInfo("CH32V103C6T6", 32, 10, 72, "LQFP48", CH32V103),
     ChipInfo("CH32V103C8U6", 64, 20, 72, "QFN48", CH32V103),
@@ -484,7 +484,11 @@ known_boards: List[KnownBoard] = [
                             }
                         },
                         "upload.protocol": "isp",
-                        "upload.maximum_size": 224*1024 # actually 224K of flash, only first 32K zero-wait-state
+                        "upload.maximum_size": 224*1024, # actually 224K of flash, only first 32K zero-wait-state
+                        # WCH's OpenOCD sizes its flash bank from the ESIG
+                        # (32 KB here) and skips everything above it; only the
+                        # verify fails. "wch_riscv unfreeze" lifts that limit.
+                        "debug.openocd_unfreeze": True
                    }),
     *[metro_ch32v4x7(chip) for chip in ("CH32V407", "CH32V467")],
     KnownBoard("ch32v203c8t6_evt_r0", "CH32V203C8T6-EVT-R0", get_chip("CH32V203C8T6"),
