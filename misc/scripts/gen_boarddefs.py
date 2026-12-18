@@ -598,8 +598,10 @@ known_ch32community_variants: List[OpenWCHVariant] = [
 # (https://github.com/DeqingSun/arduino_core_ch32), selected with
 # board_build.core = deqingsun: the only Arduino core with the CH572 and
 # CH573. One variant per chip (its EVT board's pins); the board JSON gets them
-# as build.arduino.deqingsun.
+# as build.arduino.deqingsun. The CH570 is a CH572 without BLE (same SDK,
+# core and memory) and uses the CH572's variant and system files.
 known_deqingsun_variants: List[OpenWCHVariant] = [
+    OpenWCHVariant("ch570", "CH572/CH572", "variant_CH572.h"),
     OpenWCHVariant("ch572", "CH572/CH572", "variant_CH572.h"),
     OpenWCHVariant("ch573", "CH573/CH573", "variant_CH573.h"),
 ]
@@ -675,7 +677,7 @@ def add_deqingsun_arduino_info(base_json: dict[str, Any], patch_info: dict[str, 
     # The core's precompiled libraries (CH572BlePeripheral: src/QingKe-V3C/)
     # are in a folder named after boards.txt's build.mcu, the core type;
     # PlatformIO looks for build.mcu or build.cpu there.
-    base_json["build"]["cpu"] = {"ch572": "QingKe-V3C", "ch573": "QingKe-V3A"}[matching_variant.mcu]
+    base_json["build"]["cpu"] = {"ch570": "QingKe-V3C", "ch572": "QingKe-V3C", "ch573": "QingKe-V3A"}[matching_variant.mcu]
     arduino = dict(patch_info.get("build.arduino", {}))
     if "deqingsun" in arduino:
         return
