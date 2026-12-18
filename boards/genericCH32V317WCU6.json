@@ -24,6 +24,7 @@
       "wch-link"
     ],
     "openocd_config": "wch-riscv.cfg",
+    "openocd_unfreeze": true,
     "svd_path": "CH32V317xx.svd"
   },
   "frameworks": [
@@ -39,7 +40,7 @@
   "upload": {
     "code_flash_size": 491520,
     "maximum_ram_size": 65536,
-    "maximum_size": 262144,
+    "maximum_size": 491520,
     "memory_split": [
       [
         196608,

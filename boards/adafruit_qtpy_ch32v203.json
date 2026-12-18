@@ -46,6 +46,7 @@
   ],
   "name": "Adafruit QT Py CH32V203",
   "upload": {
+    "code_flash_size": 229376,
     "maximum_ram_size": 10240,
     "maximum_size": 229376,
     "protocol": "isp",
