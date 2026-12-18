@@ -251,7 +251,11 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V007E8R7", 62, 8, 48, "QSOP24", CH32V00X_M007),
     ChipInfo("CH32V007K8U6", 62, 8, 48, "QFN32", CH32V00X_M007),
     ChipInfo("CH32V007K8U7", 62, 8, 48, "QFN32", CH32V00X_M007),
-    # CH32M007 (62K flash like the CH32V007, CH32V007DS0 table 1-1)
+    # CH32M007: 62K code flash like the CH32V007 (CH32V007DS0 table 1-1). WCH's
+    # product page says 65K: that adds the 3328-byte BOOT area, which
+    # WCH-LinkUtility can turn into user flash (datasheet 1.4.2, the V007 too).
+    # It lies at 0x1FFF0000, not behind the 62K, so a firmware linked from 0x0
+    # gets 62K (the sum is 66816 bytes; 65K is WCH's rounding).
     ChipInfo("CH32M007E8R6", 62, 8, 48, "QSOP24", CH32V00X_M007),
     ChipInfo("CH32M007E8U7", 62, 8, 48, "QFN26C3", CH32V00X_M007),
     ChipInfo("CH32M007G8R6", 62, 8, 48, "QSOP28", CH32V00X_M007),
