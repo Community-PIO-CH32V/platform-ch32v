@@ -149,6 +149,12 @@
       "owner": "platformio",
       "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#5040401e3832a0ced7f66513393d530d2522c720"
     },
+    "framework-arduino-wch58x": {
+      "type": "framework",
+      "optional": true,
+      "owner": "platformio",
+      "version": "https://github.com/Community-PIO-CH32V/arduino-wch58x.git#11f54095056dc19b65273d29315eaf40b1ab6e3f"
+    },
     "framework-arduinoch32h4": {
       "type": "framework",
       "optional": true,

@@ -57,6 +57,11 @@ elif core == "uiap_hid":
     build_script = join(
         env.PioPlatform().get_package_dir("framework-arduino-uiap-hid"),
         "tools", "platformio-build.py")
+# https://github.com/ElectronicCats/arduino-wch58x (CH582, CH583)
+elif core == "ch58x":
+    build_script = join(
+        env.PioPlatform().get_package_dir("framework-arduino-wch58x"),
+        "tools", "platformio-build.py")
 # https://github.com/DeqingSun/arduino_core_ch32 (CH572, CH573)
 elif core == "deqingsun":
     build_script = join(

@@ -82,6 +82,7 @@ jobs:
               examples/blinky-arduino-ch32v003
               examples/webhid-arduino-uiapduino
               examples/usb-serial-arduino-ch57x
+              examples/blinky-arduino-ch58x
           - name: ch32fun
             cache: ch32fun
             save_cache: true

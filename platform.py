@@ -346,6 +346,9 @@ class Ch32vPlatform(PlatformBase):
                 # tarosay's UIAPduino HID core: CH32V003 with WebHID / HID
                 # keyboard and mouse over rv003usb
                 self.frameworks["arduino"]["package"] = "framework-arduino-uiap-hid"
+            elif build_core == "ch58x":
+                # Electronic Cats' core for the CH582 and CH583
+                self.frameworks["arduino"]["package"] = "framework-arduino-wch58x"
             elif build_core == "deqingsun":
                 # Deqing Sun's fork of the openwch core: the CH572 and CH573
                 self.frameworks["arduino"]["package"] = "framework-arduino-deqingsun-ch32"

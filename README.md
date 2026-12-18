@@ -78,7 +78,7 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 | **CH56x** | CH565, CH569 | QingKe V3A | IMAC | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **CH57x** | CH571, CH573 | QingKe V3A | IMAC | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **CH570/CH572** | CH570, CH572 | QingKe V3C | IMC Zb XW | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **CH58x** | CH581, CH582, CH583 | QingKe V4A | IMAC | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **CH58x** | CH581, CH582, CH583 | QingKe V4A | IMAC | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | **CH584/CH585** | CH584, CH585 | QingKe V3C | IMC Zb XW | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | **CH59x** | CH591, CH592 | QingKe V4C | IMAC | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | **CH641** | CH641 | QingKe V2A | EC Zmmul XW | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -91,7 +91,7 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 - **XW**: WCH's extra compressed instructions, known to WCH's GCC only (the [xPack toolchain](https://pio-ch32v.readthedocs.io/en/latest/usage/toolchains.html) leaves them out).
 - ¹ The QingKe V4F and V3F (and the CH32H41x's V5F) have a floating-point unit. The boards build without it by default (software floating point); `board_build.floating_point = softfp` or `hard` switches it on, see [Instruction set and floating point](https://pio-ch32v.readthedocs.io/en/latest/usage/building.html#instruction-set-and-floating-point).
 
-🟡 **Arduino**: only the chips the Arduino cores have a variant for ([openwch](https://github.com/openwch/arduino_core_ch32), [ch32-community](https://github.com/ch32-community/arduino_core_ch32), [arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003), the [UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32), [Deqing Sun's fork](https://github.com/DeqingSun/arduino_core_ch32) for the CH570, CH572 and CH573 and the [CH32H41x core](https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4)); see [Arduino](https://pio-ch32v.readthedocs.io/en/latest/frameworks/arduino.html).
+🟡 **Arduino**: only the chips the Arduino cores have a variant for ([openwch](https://github.com/openwch/arduino_core_ch32), [ch32-community](https://github.com/ch32-community/arduino_core_ch32), [arduino-wch32v003](https://github.com/AlexanderMandera/arduino-wch32v003), the [UIAPduino HID core](https://github.com/tarosay/arduino_core_ch32), [Deqing Sun's fork](https://github.com/DeqingSun/arduino_core_ch32) for the CH570, CH572 and CH573, [Electronic Cats' core](https://github.com/ElectronicCats/arduino-wch58x) for the CH582 and CH583 and the [CH32H41x core](https://github.com/Community-PIO-CH32V/ArduinoCore-CH32H4)); see [Arduino](https://pio-ch32v.readthedocs.io/en/latest/frameworks/arduino.html).
 
 🟡 **Zephyr**: only the chips Zephyr has a board definition for (CH32V003F4P6, V103C8T6, V203C8T6, V303VCT6, V305FBP6, V307VCT6) and the boards built on them; see [Zephyr](https://pio-ch32v.readthedocs.io/en/latest/frameworks/zephyr.html).
 

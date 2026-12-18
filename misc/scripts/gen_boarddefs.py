@@ -606,6 +606,13 @@ known_deqingsun_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch573", "CH573/CH573", "variant_CH573.h"),
 ]
 
+# Electronic Cats' Arduino core for the CH58x
+# (https://github.com/ElectronicCats/arduino-wch58x), selected with
+# board_build.core = ch58x. One variant, WCH583, for the CH583 and the CH582
+# (the same chip in smaller packages, with fewer pins). Its linker script has
+# the 448 KB of these two; the CH581 (192 KB) isn't supported.
+known_ch58x_arduino_chips = ("ch582", "ch583")
+
 def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info:ChipInfo, board_name: str):
     chip_l = info.name.lower()
     matching_variants = list(filter(lambda candidate: chip_l.startswith(candidate.mcu), known_openwchcore_variants))
@@ -686,6 +693,15 @@ def add_deqingsun_arduino_info(base_json: dict[str, Any], patch_info: dict[str, 
         "variant_h": matching_variant.variant_h
     }
     patch_info["build.arduino"] = arduino
+
+def add_ch58x_arduino_info(base_json: dict[str, Any], info: ChipInfo):
+    chip_l = info.name.lower()
+    if not chip_l.startswith(known_ch58x_arduino_chips):
+        return
+    if "arduino" not in base_json["frameworks"]:
+        base_json["frameworks"].append("arduino")
+    if "core" not in base_json["build"]:
+        base_json["build"]["core"] = "ch58x"
 
 # Chips whose code flash and SRAM share one memory block, split by the option
 # bytes (USER[7:5], RM "User option bytes" / FLASH_OBR SRAM_CODE_MODE). Listed
@@ -896,6 +912,7 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
     add_ch32community_arduino_info(base_json, patch_info, info)
     add_deqingsun_arduino_info(base_json, patch_info, info)
+    add_ch58x_arduino_info(base_json, info)
     base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))
 
     # add some classification macros
