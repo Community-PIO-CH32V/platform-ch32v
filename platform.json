@@ -143,6 +143,12 @@
       "owner": "platformio",
       "version": "https://github.com/Community-PIO-CH32V/arduino-core-uiap-hid.git#eb897709397ed821e9374a22036e81f2e8630756"
     },
+    "framework-arduino-deqingsun-ch32": {
+      "type": "framework",
+      "optional": true,
+      "owner": "platformio",
+      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#5040401e3832a0ced7f66513393d530d2522c720"
+    },
     "framework-arduinoch32h4": {
       "type": "framework",
       "optional": true,
