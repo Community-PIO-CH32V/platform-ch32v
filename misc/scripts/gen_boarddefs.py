@@ -594,6 +594,16 @@ known_ch32community_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
 ]
 
+# Variants of Deqing Sun's fork of the CH32duino core
+# (https://github.com/DeqingSun/arduino_core_ch32), selected with
+# board_build.core = deqingsun: the only Arduino core with the CH572 and
+# CH573. One variant per chip (its EVT board's pins); the board JSON gets them
+# as build.arduino.deqingsun.
+known_deqingsun_variants: List[OpenWCHVariant] = [
+    OpenWCHVariant("ch572", "CH572/CH572", "variant_CH572.h"),
+    OpenWCHVariant("ch573", "CH573/CH573", "variant_CH573.h"),
+]
+
 def add_openwch_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info:ChipInfo, board_name: str):
     chip_l = info.name.lower()
     matching_variants = list(filter(lambda candidate: chip_l.startswith(candidate.mcu), known_openwchcore_variants))
@@ -650,6 +660,29 @@ def add_ch32community_arduino_info(base_json: dict[str, Any], patch_info: dict[s
     }
     if matching_variant.ldscript is not None:
         arduino["ch32-community"]["ldscript"] = matching_variant.ldscript
+    patch_info["build.arduino"] = arduino
+
+def add_deqingsun_arduino_info(base_json: dict[str, Any], patch_info: dict[str, Any], info: ChipInfo):
+    chip_l = info.name.lower()
+    matching_variants = [v for v in known_deqingsun_variants if chip_l.startswith(v.mcu)]
+    if len(matching_variants) != 1:
+        return
+    matching_variant = matching_variants[0]
+    if "arduino" not in base_json["frameworks"]:
+        base_json["frameworks"].append("arduino")
+    if "core" not in base_json["build"]:
+        base_json["build"]["core"] = "deqingsun"
+    # The core's precompiled libraries (CH572BlePeripheral: src/QingKe-V3C/)
+    # are in a folder named after boards.txt's build.mcu, the core type;
+    # PlatformIO looks for build.mcu or build.cpu there.
+    base_json["build"]["cpu"] = {"ch572": "QingKe-V3C", "ch573": "QingKe-V3A"}[matching_variant.mcu]
+    arduino = dict(patch_info.get("build.arduino", {}))
+    if "deqingsun" in arduino:
+        return
+    arduino["deqingsun"] = {
+        "variant": matching_variant.variant_folder,
+        "variant_h": matching_variant.variant_h
+    }
     patch_info["build.arduino"] = arduino
 
 # Chips whose code flash and SRAM share one memory block, split by the option
@@ -860,6 +893,7 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
                                      "mabi": "ilp32f"}
     add_openwch_arduino_info(base_json, patch_info, info, board_name)
     add_ch32community_arduino_info(base_json, patch_info, info)
+    add_deqingsun_arduino_info(base_json, patch_info, info)
     base_json["upload"].update(MEMORY_EXTRA.get(info.spl_series(), {}))
 
     # add some classification macros
