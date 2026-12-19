@@ -1,6 +1,14 @@
 {
   "build": {
+    "arduino": {
+      "deqingsun": {
+        "variant": "CH58x/CH582F",
+        "variant_h": "variant_CH582F.h"
+      }
+    },
     "clock_source": "hsi+pll",
+    "core": "deqingsun",
+    "cpu": "QingKe-V4A",
     "extra_flags": "-DCH58 -DCH58xF -DCH5xx -DCH58X -DCH58x -DCH582",
     "f_cpu": "20000000L",
     "hwids": [
@@ -28,7 +36,8 @@
     "rt-thread",
     "harmony-liteos",
     "ch32fun",
-    "ch32v003fun"
+    "ch32v003fun",
+    "arduino"
   ],
   "name": "Generic CH582F",
   "upload": {

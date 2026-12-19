@@ -9,7 +9,7 @@ void setup() {
 void loop() {
   static uint32_t count = 0;
   digitalWrite(LED_PIN, !digitalRead(LED_PIN));
-  SerialUSB.print("Hello from the CH57x, ");
+  SerialUSB.print("Hello from the CH5xx, ");
   SerialUSB.println(count++);
   delay(500);
 }
