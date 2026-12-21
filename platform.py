@@ -335,10 +335,10 @@ class Ch32vPlatform(PlatformBase):
         if "arduino" in frameworks:
             if build_core == "ch32v003":
                 self.frameworks["arduino"]["package"] = "framework-arduinoch32v003"
-            elif build_core == "ch32v":
-                self.frameworks["arduino"]["package"] = "framework-arduinoch32v"
-            elif build_core == "openwch":
-               self.frameworks["arduino"]["package"] = "framework-arduino-openwch-ch32"
+            elif build_core in ("openwch", "ch32v"):
+                # "ch32v" (ArduinoCore-CH32V) was dropped: the builder says so,
+                # without downloading an unrelated core first.
+                self.frameworks["arduino"]["package"] = "framework-arduino-openwch-ch32"
             elif build_core == "ch32-community":
                 # the ch32-community fork of the openwch core
                 self.frameworks["arduino"]["package"] = "framework-arduino-ch32-community"

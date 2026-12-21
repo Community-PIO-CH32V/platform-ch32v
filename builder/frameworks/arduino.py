@@ -20,7 +20,6 @@ control devices attached to a wide range of Arduino boards to create all
 kinds of creative coding, interactive objects, spaces or physical experiences.
 
 https://github.com/AlexanderMandera/arduino-wch32v003
-https://github.com/Community-PIO-CH32V/ArduinoCore-CH32V
 """
 
 import sys
@@ -36,11 +35,6 @@ core = env.BoardConfig().get("build.core", "")
 if core == "ch32v003":
     build_script = join(
         env.PioPlatform().get_package_dir("framework-arduinoch32v003"),
-        "tools", "platformio-build.py")
-# https://github.com/Community-PIO-CH32V/ArduinoCore-CH32V
-elif core == "ch32v":
-    build_script = join(
-        env.PioPlatform().get_package_dir("framework-arduinoch32v"),
         "tools", "platformio-build.py")
 # https://github.com/openwch/arduino_core_ch32
 elif core == "openwch":
@@ -67,6 +61,11 @@ elif core == "ch32h4":
     build_script = join(
         env.PioPlatform().get_package_dir("framework-arduinoch32h4"),
         "tools", "platformio-build.py")
+elif core == "ch32v":
+    sys.stderr.write(
+        "Error: The 'ch32v' Arduino core (ArduinoCore-CH32V) is no longer supported. "
+        "Use board_build.core = openwch or ch32-community.\n")
+    env.Exit(1)
 else:
     sys.stderr.write("Error: Don't know which Arduino core to use for %s!\n" % mcu)
     env.Exit(1)

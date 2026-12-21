@@ -440,7 +440,7 @@ elif upload_protocol == "wlink":
 # with it, and the next upload goes over the probe.
 elif upload_protocol == "espota":
     framework_dir = ""
-    for pkg in ("framework-arduinoch32h4", "framework-arduinoch32v"):
+    for pkg in ("framework-arduinoch32h4",):
         try:
             framework_dir = platform.get_package_dir(pkg) or ""
         except Exception:
