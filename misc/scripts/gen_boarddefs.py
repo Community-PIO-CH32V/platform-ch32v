@@ -934,6 +934,13 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
                 f"-DCH32X3X5",
                 f"-DCH32X3x5",
             ]
+        elif info.chip_type == CH32V003:
+            # Not CH32V00x: ch32fun and rv003usb use it for the CH32V002/004/
+            # 005/006/007 (QingKe V2C), and rv003usb then builds its V00x code.
+            # The Arduino cores define their series (CH32V00x) themselves.
+            extra_flags += [
+                f"-DCH32V00X",
+            ]
         else:
             extra_flags += [
                 f"-D{info.name[0:len('ch32vxx')]}X",

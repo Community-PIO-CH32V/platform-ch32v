@@ -12,7 +12,7 @@
     },
     "clock_source": "hsi+pll",
     "core": "ch32v003",
-    "extra_flags": "-DCH32V003J4 -DCH32V00X -DCH32V00x -DCH32V003",
+    "extra_flags": "-DCH32V003J4 -DCH32V00X -DCH32V003",
     "f_cpu": "48000000L",
     "hwids": [
       [
