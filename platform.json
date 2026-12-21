@@ -87,13 +87,13 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-noneos-sdk/archive/01c1f52d72b0df74a5a7ed4ef23e06c2f7080cd4.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-noneos-sdk/archive/0cbb00d0147e7eac08be77fb23b09108e21c865e.zip"
     },
     "framework-wch-freertos": {
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/831cd19edb7f92905182297aeda5cdbea312f949.zip"
+      "version": "https://github.com/Community-PIO-CH32V/framework-wch-freertos/archive/bba1ace212b71865325e33870a6fb3426ce3ed4b.zip"
     },
     "framework-wch-harmony-liteos": {
       "type": "framework",
