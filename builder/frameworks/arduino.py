@@ -71,6 +71,13 @@ else:
     sys.stderr.write("Error: Don't know which Arduino core to use for %s!\n" % mcu)
     env.Exit(1)
 
+# These cores need the chip's variant from the board definition. Without it the
+# core's build script stopped with a KeyError for 'build.arduino.<core>.variant_h'.
+if core in ("openwch", "ch32-community") and not env.BoardConfig().get(
+        "build.arduino.%s.variant_h" % core, ""):
+    sys.stderr.write("Error: The Arduino core '%s' has no variant for %s (board_build.core)!\n" % (core, mcu))
+    env.Exit(1)
+
 if not isfile(build_script):
     sys.stderr.write("Error: Missing PlatformIO build script %s!\n" % build_script)
     env.Exit(1)

@@ -58,8 +58,8 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 | Series | Chips | Core | ISA | NoneOS SDK | Arduino | ch32fun | FreeRTOS | LiteOS | RT-Thread | TencentOS | Zephyr |
 |---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **CH32V003** | V003 | QingKe V2A | EC XW | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | 🟡 |
-| **CH32V002/V004/V005/V006/V007** | V002, V004, V005, V006, V007 | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **CH32M007** | M007 (V007 + motor driver) | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **CH32V002/V004/V005/V006/V007** | V002, V004, V005, V006, V007 | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **CH32M007** | M007 (V007 + motor driver) | QingKe V2C | EC Zmmul XW | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **CH32V103** | V103 | QingKe V3A | IMAC | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
 | **CH32V203** | V203 | QingKe V4B | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
 | **CH32V205** | V205, V203CC | QingKe V3B | IMC Zb XW | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -95,7 +95,7 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 
 🟡 **Zephyr**: only the chips Zephyr has a board definition for (CH32V003F4P6, V103C8T6, V203C8T6, V303VCT6, V305FBP6, V307VCT6) and the boards built on them; see [Zephyr](https://pio-ch32v.readthedocs.io/en/latest/frameworks/zephyr.html).
 
-**ch32fun** is [CNLohr's ch32fun](https://github.com/cnlohr/ch32fun) (formerly ch32v003fun). **FreeRTOS, (Harmony) LiteOS, RT-Thread and TencentOS** are WCH's ports from the current EVT packages.
+**ch32fun** is [CNLohr's ch32fun](https://github.com/cnlohr/ch32fun) (formerly ch32v003fun). **FreeRTOS, (Harmony) LiteOS, RT-Thread and TencentOS** are WCH's ports from the current EVT packages. WCH has no FreeRTOS for the CH32V002/V004/V005/V006/V007 and CH32M007: there it is WCH's CH32X035 port, adapted to their RV32E core.
 
 # Upload and debug tools
 

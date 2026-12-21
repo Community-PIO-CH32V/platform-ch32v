@@ -397,6 +397,11 @@ class Ch32vPlatform(PlatformBase):
             *reset_run_cmds,
             "end",
         ]
+        # The QingKe V2 cores (RV32E: CH32V00x, CH641, ...) have no trigger module.
+        # OpenOCD emulates breakpoints in flash, but a watchpoint failed: with
+        # this, GDB uses software watchpoints (single steps).
+        if board.manifest.get("build", {}).get("mabi", "") == "ilp32e":
+            openocd_reset_cmds.append("set remote hardware-watchpoint-limit 0")
         # everything after pio_reset_halt_target, for tools that define their own
         openocd_reset_run_cmds = openocd_reset_cmds[openocd_reset_cmds.index("end") + 1:]
         minichlink_reset_cmds = [
@@ -1310,6 +1315,12 @@ int main(void)
 #include "FreeRTOS.h"
 #include "task.h"
 
+#if defined(__riscv_32e)
+#define EXAMPLE_STACK_SIZE 160 /* CH32V00X: 4 to 8 KB RAM */
+#else
+#define EXAMPLE_STACK_SIZE 256
+#endif
+
 TaskHandle_t example_task_handle;
 void example_task(void *pvParameters)
 {
@@ -1327,7 +1338,7 @@ int main(void)
     USART_Printf_Init(115200);
     xTaskCreate((TaskFunction_t)example_task,
         (const char *)"example",
-        (uint16_t)256,
+        (uint16_t)EXAMPLE_STACK_SIZE,
         (void *)NULL,
         (UBaseType_t)5,
         (TaskHandle_t *)&example_task_handle);
@@ -1406,8 +1417,14 @@ int main(void)
 #endif
 #define configTICK_RATE_HZ              ( ( TickType_t ) 500 )
 #define configMAX_PRIORITIES            ( 15 )
+#if defined(__riscv_32e)
+/* CH32V00X: 4 to 8 KB RAM */
+#define configMINIMAL_STACK_SIZE        ( ( unsigned short ) 80 )
+#define configTOTAL_HEAP_SIZE           ( ( size_t ) ( 2 * 1024 ) )
+#else
 #define configMINIMAL_STACK_SIZE        ( ( unsigned short ) 256 ) /* Can be as low as 60 but some of the demo tasks that use this constant require it to be higher. */
 #define configTOTAL_HEAP_SIZE           ( ( size_t ) ( 12 * 1024 ) )
+#endif
 #define configMAX_TASK_NAME_LEN         ( 16 )
 #define configUSE_TRACE_FACILITY        0
 #define configUSE_16_BIT_TICKS          0
