@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 /* PC1 as blinky LED, change here as needed */
-#define LED C1
+#define LED PC1
 
 void setup() {
     pinMode(LED, OUTPUT);
