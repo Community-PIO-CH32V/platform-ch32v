@@ -839,10 +839,10 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         # makes the bank 2000 KB.
         base_json["debug"]["openocd_unfreeze"] = True
     # special case some framework support and overrides
-    if chip_l.startswith("ch32v003"):
-        base_json["frameworks"].append("arduino")
-        base_json["build"]["core"] = "ch32v003"
-        base_json["build"]["variant"] = "CH32V003"
+    if chip_l.startswith(("ch32v003a4", "ch32v003j4")):
+        # The ch32-community core has a variant for these packages; the openwch
+        # core only borrows the CH32V003F4's.
+        base_json["build"]["core"] = "ch32-community"
     if chip_l.startswith("ch32v307"):
         base_json["frameworks"].append("arduino")
     if chip_l.startswith("ch32l103"):

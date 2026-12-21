@@ -333,11 +333,10 @@ class Ch32vPlatform(PlatformBase):
             self.packages["tool-mklittlefs-rp2040-earlephilhower"]["optional"] = False
         build_core = variables.get("board_build.core", board_config.get("build.core", "arduino"))
         if "arduino" in frameworks:
-            if build_core == "ch32v003":
-                self.frameworks["arduino"]["package"] = "framework-arduinoch32v003"
-            elif build_core in ("openwch", "ch32v"):
-                # "ch32v" (ArduinoCore-CH32V) was dropped: the builder says so,
-                # without downloading an unrelated core first.
+            if build_core in ("openwch", "ch32v", "ch32v003"):
+                # "ch32v" (ArduinoCore-CH32V) and "ch32v003" (arduino-wch32v003)
+                # were dropped: the builder says so, without downloading an
+                # unrelated core first.
                 self.frameworks["arduino"]["package"] = "framework-arduino-openwch-ch32"
             elif build_core == "ch32-community":
                 # the ch32-community fork of the openwch core
@@ -351,7 +350,7 @@ class Ch32vPlatform(PlatformBase):
                 self.frameworks["arduino"]["package"] = "framework-arduino-deqingsun-ch32"
             elif build_core == "ch32h4":
                 # The CH32H4 core. Without this case the board fell through to
-                # the framework's default package, the CH32V003 core, and the
+                # the framework's default package, the openwch core, and the
                 # builder then found no framework-arduinoch32h4 to build.
                 self.frameworks["arduino"]["package"] = "framework-arduinoch32h4"
         if "zephyr" in frameworks:
