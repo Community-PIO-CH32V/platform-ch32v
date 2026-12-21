@@ -436,6 +436,14 @@ def metro_ch32v4x7(chip: str) -> KnownBoard:
 
 
 known_boards: List[KnownBoard] = [
+    # XPU Labs "Petros" CH32V467 board (sold by AnalogLamb): CH32V467WEU6 (chip
+    # ID 0x46740011), 25 MHz crystal, on-board WCH-LinkE whose serial port is
+    # on USART1 (PA9/PA10, Arduino's Serial), two USB HS ports, Ethernet.
+    # Arduino uses the openwch core's CH32V407VET6 variant: only the pins of
+    # the QFN68 package exist.
+    KnownBoard("xpulabs_petros_ch32v467", "XPU Labs Petros CH32V467", get_chip("CH32V467WEU6"),
+               "https://www.analoglamb.com/products/petros-ch32v467-risc-v-dual-usb2-0-development-board",
+               "XPU Labs", clock_source="hse+pll"),
     KnownBoard("ch32v003f4p6_evt_r0", "CH32V003F4P6-EVT-R0", get_chip("CH32V003F4P6"),
                "https://www.aliexpress.com/item/1005004895791296.html", "W.CH", {
                        "build.arduino": {
@@ -552,6 +560,8 @@ known_openwchcore_variants: List[OpenWCHVariant] = [
     # the board already defines CH32V30x_D8
     OpenWCHVariant("ch32v303cbt6", "CH32V30x/CH32V303CBT6", "variant_CH32V303CBT6.h", ldscript="Link_v303.ld"),
     OpenWCHVariant("ch32v407vet6", "CH32V4x7/CH32V407VET6", "variant_CH32V407VET6.h"),
+    # The CH32V467 is a CH32V407 with 8 MB PSRAM, same pins and peripherals.
+    OpenWCHVariant("ch32v467vet6", "CH32V4x7/CH32V407VET6", "variant_CH32V407VET6.h"),
     OpenWCHVariant("ch32x035g8u", "CH32X035/CH32X035G8U", "variant_CH32X035G8U.h"),
     OpenWCHVariant("ch32l103c8t6", "CH32L10x/CH32L103C8T6", "variant_CH32L103C8T6.h"),
     OpenWCHVariant("ch32v006k8", "CH32VM00X/CH32V006K8", "variant_CH32V006K8.h"),
@@ -561,6 +571,11 @@ known_openwchcore_variants: List[OpenWCHVariant] = [
     OpenWCHVariant("ch32v003j4", "CH32V00x/CH32V003F4", "variant_CH32V003F4.h", default_core=False),
     OpenWCHVariant("ch32v307rct6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
     OpenWCHVariant("ch32v307wcu6", "CH32V30x/CH32V307VCT6", "variant_CH32V307VCT6.h", "-DCH32V30x_C", default_core=False),
+    # The QFN68 package of the variant's LQFP100 chip: PC6-PC9, PD0, PD1,
+    # PD3-PD15 (on the CH32V407WEU6 without PD8) and PE2-PE7 are not bonded out
+    # (GPIO_IPD_Unused() in WCH's SDK), so the variant's pins there do nothing.
+    OpenWCHVariant("ch32v407weu6", "CH32V4x7/CH32V407VET6", "variant_CH32V407VET6.h", default_core=False),
+    OpenWCHVariant("ch32v467weu6", "CH32V4x7/CH32V407VET6", "variant_CH32V407VET6.h", default_core=False),
 ]
 
 # Variants of the ch32-community fork of the openwch core
