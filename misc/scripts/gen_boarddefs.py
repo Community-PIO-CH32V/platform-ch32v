@@ -21,7 +21,7 @@ class WCHChipSeries:
 ALL_ADDITIONAL_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os", "ch32fun"]
 # known chip seriess
 CH32V003 = WCHChipSeries("QingKe V2A", "rv32ecxw", "ilp32e", "CH32V003xx.svd", "ch32v00x", ["ch32fun"])
-CH32V00X_M007 = WCHChipSeries("QingKe V2A-M0", "rv32ec_zmmul_xw", "ilp32e", "CH32V00Xxx.svd", "ch32v00Xx", ["ch32fun"])
+CH32V00X_M007 = WCHChipSeries("QingKe V2A-M0", "rv32ec_zmmul_xw", "ilp32e", "CH32V00Xxx.svd", "ch32v00Xx", ["freertos", "ch32fun"])
 CH32V103 = WCHChipSeries("QingKe V3A", "rv32imac", "ilp32", "CH32V103xx.svd", "ch32v10x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V203 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32V203xx.svd", "ch32v20x", ALL_ADDITIONAL_FRAMEWORKS[:])
 CH32V205 = WCHChipSeries("QingKe V3B", "rv32imc_zba_zbb_zbc_zbs_xw", "ilp32", "CH32V205xx.svd", "ch32v205", [])

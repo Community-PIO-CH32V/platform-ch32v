@@ -60,6 +60,7 @@ jobs:
             examples: >-
               examples/hello-world-harmony-liteos
               examples/blinky-freertos
+              examples/blinky-freertos-static-ch32v00x
               examples/blinky-freertos-ch58x-ch59x
               examples/hello-world-rt-thread-h41x-dual
           - name: rtos-2
