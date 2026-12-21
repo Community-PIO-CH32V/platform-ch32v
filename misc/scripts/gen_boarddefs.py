@@ -845,8 +845,6 @@ def create_board_json(info: ChipInfo, board_name:str, output_path: str, patch_in
         base_json["build"]["variant"] = "CH32V003"
     if chip_l.startswith("ch32v307"):
         base_json["frameworks"].append("arduino")
-        base_json["build"]["core"] = "ch32v"
-        base_json["build"]["variant"] = "ch32v307_evt"
     if chip_l.startswith("ch32l103"):
         base_json["build"]["variant"] = "ch32l103_evt"
     if chip_l.startswith("ch32v208"):
