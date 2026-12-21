@@ -33,7 +33,9 @@ if not isdir(join(FRAMEWORK_DIR, MAIN_FUN_DIR)):
     env.Exit(1)
 
 if chip_name.startswith("ch32v003"):
-    # get rid of the wrong chip identifier in board definition file for V003 series
+    # CH32V00x would select the CH32V002/004/005/006/007 code paths (e.g. in
+    # rv003usb). The platform's V003 boards no longer define it, but custom or
+    # older board definitions and build_flags still might.
     env.ProcessUnFlags("-DCH32V00x")
 elif chip_name.startswith(("ch32v00", "ch32m007")):
     # The other V00x (and the M007, a V007) are ch32fun's CH32V00x family. Its
