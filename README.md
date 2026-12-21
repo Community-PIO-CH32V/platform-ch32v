@@ -113,7 +113,7 @@ ST-Link, J-Link and CMSIS-DAP probes cannot talk to WCH's debug interface. See [
 Besides a generic definition for every chip (e.g. `genericCH32V203C8T6`):
 
 - WCH's evaluation boards: CH32V003F4P6-EVT-R0, CH32V203C8T6-EVT-R0, CH32V307 EVT (SCDZ), CH32X035C8T6/F8U6/G8U6-EVT-R0, CH32L103C8T6-EVT-R0, CH32H417QEU6 EVT
-- third-party boards: UIAPduino Pro Micro CH32V003, Adafruit QT Py CH32V203, Adafruit Metro CH32V407/V467 (UF2 upload), BitTradeOne Suzuno32RV, USB PDMon (CH32X035)
+- third-party boards: UIAPduino Pro Micro CH32V003, Adafruit QT Py CH32V203, Adafruit Metro CH32V407/V467 (UF2 upload), BitTradeOne Suzuno32RV, USB PDMon (CH32X035), XPU Labs Petros CH32V467
 
 The full list: [Development Boards](https://pio-ch32v.readthedocs.io/en/latest/hardware/development-boards.html).
 
