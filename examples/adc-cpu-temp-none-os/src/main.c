@@ -32,6 +32,11 @@ void ADC_Function_Init(void)
     GPIO_Init(GPIOA, &GPIO_InitStructure);
 
     ADC_DeInit(ADC1);
+#if defined(CH32L10X)
+    /* The L10x's Get_CalibrationValue() sets up the ADC itself (trigger, FIFO,
+       its own channel), so it comes before ADC_Init(), as in WCH's example. */
+    Calibrattion_Val = Get_CalibrationValue(ADC1);
+#endif
     ADC_InitStructure.ADC_Mode = ADC_Mode_Independent;
     ADC_InitStructure.ADC_ScanConvMode = DISABLE;
     ADC_InitStructure.ADC_ContinuousConvMode = DISABLE;
@@ -41,6 +46,9 @@ void ADC_Function_Init(void)
     ADC_Init(ADC1, &ADC_InitStructure);
 
     ADC_Cmd(ADC1, ENABLE);
+#if defined(CH32L10X)
+    ADC_FIFO_Cmd(ADC1, ENABLE);
+#endif
 /* V10X does not have the buffer */
 #if !defined(CH32V10X)
     ADC_BufferCmd(ADC1, DISABLE); // disable buffer
@@ -51,7 +59,9 @@ void ADC_Function_Init(void)
     ADC_StartCalibration(ADC1);
     while (ADC_GetCalibrationStatus(ADC1))
         ;
+#if !defined(CH32L10X)
     Calibrattion_Val = Get_CalibrationValue(ADC1);
+#endif
 
 #if !defined(CH32V10X)
     ADC_BufferCmd(ADC1, ENABLE); // enable buffer
