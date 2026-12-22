@@ -117,7 +117,7 @@
       "type": "framework",
       "optional": true,
       "owner": "platformio",
-      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#a9dead83e3188accfd966495012a42696c267592"
+      "version": "https://github.com/Community-PIO-CH32V/arduino_core_ch32.git#5ce416466315d1ea9d96f9b5303de43f3d57c1cf"
     },
     "framework-arduino-ch32-community": {
       "type": "framework",
