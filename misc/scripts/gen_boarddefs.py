@@ -439,11 +439,30 @@ known_boards: List[KnownBoard] = [
     # XPU Labs "Petros" CH32V467 board (sold by AnalogLamb): CH32V467WEU6 (chip
     # ID 0x46740011), 25 MHz crystal, on-board WCH-LinkE whose serial port is
     # on USART1 (PA9/PA10, Arduino's Serial), two USB HS ports, Ethernet.
-    # Arduino uses the openwch core's CH32V407VET6 variant: only the pins of
-    # the QFN68 package exist.
+    # Arduino uses the ch32-community core, which has a variant for the board;
+    # the openwch core only has the CH32V407VET6's, with pins that the QFN68
+    # package doesn't have. That core runs at 100 MHz, which its Wire (I3C)
+    # needs; the SDK frameworks don't have 100 MHz and use 200 MHz.
     KnownBoard("xpulabs_petros_ch32v467", "XPU Labs Petros CH32V467", get_chip("CH32V467WEU6"),
                "https://www.analoglamb.com/products/petros-ch32v467-risc-v-dual-usb2-0-development-board",
-               "XPU Labs", clock_source="hse+pll"),
+               "XPU Labs", {
+                   "build.core": "ch32-community",
+                   "build.arduino": {
+                       "openwch": {
+                           "variant": "CH32V4x7/CH32V407VET6",
+                           "variant_h": "variant_CH32V407VET6.h"
+                       },
+                       "ch32-community": {
+                           "variant": "CH32V4x7/XPULABS_PETROS_CH32V467",
+                           "variant_h": "variant_XPULABS_PETROS_CH32V467.h",
+                           "f_cpu": "100000000L"
+                       }
+                   },
+               },
+               clock_source="hse+pll",
+               # as in the core's boards.txt
+               extra_flags=["-DARDUINO_XPULABS_PETROS_CH32V467", "-DHSE_VALUE=25000000",
+                            "-DWIRE_I3C", "-DOPT_I2C_SLAVE=1"]),
     KnownBoard("ch32v003f4p6_evt_r0", "CH32V003F4P6-EVT-R0", get_chip("CH32V003F4P6"),
                "https://www.aliexpress.com/item/1005004895791296.html", "W.CH", {
                        "build.arduino": {

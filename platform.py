@@ -353,6 +353,13 @@ class Ch32vPlatform(PlatformBase):
                 # the framework's default package, the openwch core, and the
                 # builder then found no framework-arduinoch32h4 to build.
                 self.frameworks["arduino"]["package"] = "framework-arduinoch32h4"
+            # A core can have its own default clock, where the board's f_cpu
+            # is for the other frameworks (XPU Labs Petros: Wire needs 100 MHz,
+            # which WCH's SDK does not have). PlatformIO applies
+            # board_build.f_cpu from platformio.ini after this.
+            core_f_cpu = board_config.get("build.arduino.%s.f_cpu" % build_core, "")
+            if core_f_cpu:
+                board_config.update("build.f_cpu", core_f_cpu)
         if "zephyr" in frameworks:
             for p in self.packages:
                 if p in ("tool-cmake", "tool-dtc", "tool-ninja"):
