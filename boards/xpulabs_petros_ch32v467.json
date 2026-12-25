@@ -1,14 +1,19 @@
 {
   "build": {
     "arduino": {
+      "ch32-community": {
+        "f_cpu": "100000000L",
+        "variant": "CH32V4x7/XPULABS_PETROS_CH32V467",
+        "variant_h": "variant_XPULABS_PETROS_CH32V467.h"
+      },
       "openwch": {
         "variant": "CH32V4x7/CH32V407VET6",
         "variant_h": "variant_CH32V407VET6.h"
       }
     },
     "clock_source": "hse+pll",
-    "core": "openwch",
-    "extra_flags": "-DCH32V467WE -DCH32V4X7 -DCH32V4x7 -DCH32V467",
+    "core": "ch32-community",
+    "extra_flags": "-DCH32V467WE -DCH32V4X7 -DCH32V4x7 -DCH32V467 -DARDUINO_XPULABS_PETROS_CH32V467 -DHSE_VALUE=25000000 -DWIRE_I3C -DOPT_I2C_SLAVE=1",
     "f_cpu": "200000000L",
     "hwids": [
       [

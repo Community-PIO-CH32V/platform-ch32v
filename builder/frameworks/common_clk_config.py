@@ -2,6 +2,15 @@ from SCons.Errors import UserError
 from SCons.Script import Environment
 import re
 
+def use_oscillator_f_cpu(env: Environment, value: str):
+    """Without the PLL the chip runs at the oscillator's frequency, whatever
+    f_cpu says. The ch32-community Arduino core's builder defines F_CPU from
+    f_cpu: use the oscillator's value, as the clock menu in its boards.txt."""
+    env.Replace(CPPDEFINES=[
+        ("F_CPU", value) if isinstance(d, (tuple, list)) and tuple(d) == ("F_CPU", "$BOARD_F_CPU") else d
+        for d in env.get("CPPDEFINES", [])])
+
+
 # setup clocks
 def validate_and_define_sysclk(env: Environment):
     VALID_PLL_FREQS = {
@@ -154,12 +163,15 @@ def validate_and_define_sysclk(env: Environment):
         if clock_source == "hsi":
             applied_macro = "SYSCLK_FREQ_HSI=HSI_VALUE"
             defines.append(("SYSCLK_FREQ_HSI", "HSI_VALUE"))
+            use_oscillator_f_cpu(env, "HSI_VALUE")
         elif clock_source == "hse":
             applied_macro = "SYSCLK_FREQ_HSE=HSE_VALUE"
             defines.append(("SYSCLK_FREQ_HSE", "HSE_VALUE"))
+            use_oscillator_f_cpu(env, "HSE_VALUE")
         elif clock_source == "hsilp":
             applied_macro = "SYSCLK_FREQ_HSI_LP=HSI_LP_VALUE"
             defines.append(("SYSCLK_FREQ_HSI_LP", "HSI_LP_VALUE"))
+            use_oscillator_f_cpu(env, "HSI_LP_VALUE")
         elif clock_source in ("hsi+pll", "hse+pll"):
             if spl_series not in VALID_PLL_FREQS:
                 raise UserError(f"Unknown SPL series '{spl_series}' for PLL frequency validation")
