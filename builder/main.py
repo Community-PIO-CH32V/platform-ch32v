@@ -146,6 +146,46 @@ if toolchain == "wch" and gcc_major < 12:
             env.Exit(1)
         board_config.update("build.march", base + ("xw" if xw else ""))
 
+# The boards list everything the chip can do in build.march. Take out the
+# vector extensions ("zv...", the CH32V4x7's QingKe V3V core) where they do not
+# work, unless platformio.ini sets board_build.march itself:
+# - WCH's GCC 12 generates no vector code, its assembler does not know "zvbb",
+#   and it has no libraries for these: it would link those of its default
+#   -march, for a chip with an FPU. (GCC 8: all "z..." are removed above.)
+# - With an RTOS, vector code in both tasks and interrupt handlers gives wrong
+#   results: FreeRTOS's task switch saves the vector registers, but together
+#   with the hardware stacking (below) it loses some (measured on a CH32V467).
+#   RT-Thread, LiteOS and TencentOS have such code too, but it is switched off
+#   in their packages.
+# - Without a framework, the startup code is the project's, and it has to turn
+#   the vector unit on (mstatus.VS). WCH's startup code does.
+frameworks = env.get("PIOFRAMEWORK", [])
+if (not env.GetProjectOption("board_build.march", "")
+        and (gcc_major < 15 or not frameworks or set(frameworks) - {"arduino", "noneos-sdk"})):
+    board_config.update("build.march", "_".join(
+        e for e in str(board_config.get("build.march", "")).split("_") if not e.startswith("zv")))
+
+has_vector = "_zve" in str(board_config.get("build.march", ""))
+if has_vector:
+    # The core freezes on some vector code. The assembler works around it in
+    # all code of the build. See the file.
+    fence_flag = "-Wa," + os.path.join(
+        platform.get_dir(), "builder", "compat", "v3v_fence.s").replace("\\", "/")
+    env.Append(ASFLAGS=[fence_flag], CCFLAGS=[fence_flag], LINKFLAGS=[fence_flag])
+    if gcc_major >= 15:
+        # Use groups of up to 4 vector registers. GCC's default is one, which
+        # is only 64 bits on this core and gains little over scalar code.
+        env.Append(CCFLAGS=["-mrvv-max-lmul=m4"])
+    if frameworks:
+        # An interrupt handler does not save the vector registers. The core
+        # can do it in hardware, but that is off after a reset, so any vector
+        # code in a handler would corrupt the interrupted code. See the file.
+        env.Append(LINKFLAGS=["-Wl,--wrap=SystemInit"])
+        env.BuildSources(
+            os.path.join("$BUILD_DIR", "VectorStacking"),
+            os.path.join(platform.get_dir(), "builder", "compat"),
+            src_filter="+<vector_stacking.c>")
+
 if toolchain == "xpack":
     # Upstream GCC has no WCH "xw" extension and needs the CSR and fence.i
     # instructions as extensions of their own (zicsr, zifencei). The board's
@@ -279,6 +319,14 @@ if "nobuild" in COMMAND_LINE_TARGETS:
     target_bin = os.path.join("$BUILD_DIR", "${PROGNAME}.bin")
 else:
     target_elf = env.BuildProgram()
+    if has_vector:
+        # The toolchain's libraries are compiled already, without the
+        # workaround above: clock() in the vector version of libc.a freezes
+        # the core. Link the versions without vector code, the ABI is the same.
+        env.Replace(LINKFLAGS=[
+            "_".join(e for e in flag.split("_") if not e.startswith("zv"))
+            if isinstance(flag, str) and flag.startswith("-march=") else flag
+            for flag in env.get("LINKFLAGS", [])])
     # Build disassembly listing (additionally intermixed with code)
     for opt, name in [("", ""), ("-S", ".debug")]:
         env.AddPostAction(

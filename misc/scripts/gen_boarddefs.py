@@ -33,8 +33,12 @@ CH32V317 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V317xx.svd", 
 # CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun; Arduino only for the
 # CH32V407VET6, the one variant of the openwch core, see known_openwchcore_variants)
 CH32V4X7_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
-CH32V407 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
-CH32V467 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
+# RV32IMACB_Zve64x_Zvbb and "xw" (QingKe V3 manual): vector integers of up to 64
+# bits, 64-bit vector registers, no floating point (neither vector nor scalar).
+# builder/main.py takes out what the toolchain or the framework cannot use.
+V3V_ARCH = "rv32imac_zba_zbb_zbc_zbs_zve64x_zvl64b_zvbb_xw"
+CH32V407 = WCHChipSeries("QingKe V3V", V3V_ARCH, "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
+CH32V467 = WCHChipSeries("QingKe V3V", V3V_ARCH, "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
 CH32X035 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32X035xx.svd", "ch32x035", ALL_ADDITIONAL_FRAMEWORKS[:])
 # CH32X315 / CH32X305 (QingKe V3F core, shared "ch32x3x5" SDK series, no ch32fun / arduino support)
 # The core has the bit manipulation (B) extension; the WCH EVT projects enable it,

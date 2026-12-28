@@ -17,7 +17,7 @@
       ]
     ],
     "mabi": "ilp32",
-    "march": "rv32imacxw",
+    "march": "rv32imac_zba_zbb_zbc_zbs_zve64x_zvl64b_zvbb_xw",
     "mcu": "ch32v407vet6",
     "series": "ch32v4x7",
     "spl_series": "ch32v4x7",

@@ -65,7 +65,7 @@ platform = https://github.com/Community-PIO-CH32V/platform-ch32v.git#<commit>
 | **CH32V205** | V205, V203CC | QingKe V3B | IMC Zb XW | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **CH32V208** | V208 | QingKe V4C | IMAC XW | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32V303/V305/V307/V317** | V303, V305, V307, V317 | QingKe V4F | IMAC XW ¹ | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
-| **CH32V407/V467** | V407, V467 | QingKe V3V | IMAC XW | ✅ | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **CH32V407/V467** | V407, V467 | QingKe V3V | IMACB_Zve64x_Zvbb XW | ✅ | 🟡 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32X035** | X033, X035 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32X305/X315** | X305, X315 | QingKe V3F | IMAC Zb XW ¹ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | **CH32L103** | L103, M103 | QingKe V4C | IMAC XW | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
