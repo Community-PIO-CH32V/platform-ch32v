@@ -43,6 +43,11 @@ class Ch32vPlatform(PlatformBase):
     # Branch of the toolchain repositories for each GCC version (WCH's GCC 8 is
     # the default branch)
     gcc_branches = {"8": "", "12": "#gcc12", "15": "#gcc15"}
+    # Tags used instead of those branches. A new tag is a new string, so an
+    # existing installation fetches the new package; it would keep the old one
+    # if only the branch moved. 15.2.0-2 has WCH's signatures on libzstd: with
+    # the first package, macOS refused to load it and the assembler aborted.
+    gcc_tags = {("darwin_arm64", "15"): "#15.2.0-2"}
     # The open-source xPack GNU RISC-V Embedded GCC (upstream GCC, triple
     # riscv-none-elf), selected with "board_build.toolchain = xpack". It has
     # builds for every host, but not WCH's "xw" extension: the builder takes
@@ -85,6 +90,12 @@ class Ch32vPlatform(PlatformBase):
                 # Zephyr always adds "_zicsr_zifencei" to -march, which GCC 8
                 # does not know ("unsupported ISA substring")
                 or "zephyr" in (frameworks or ()))
+
+    @staticmethod
+    def gcc_ref(sys_type: str, gcc_version: str) -> str:
+        """Branch or tag of the toolchain repository for a GCC version."""
+        return Ch32vPlatform.gcc_tags.get(
+            (sys_type, gcc_version), Ch32vPlatform.gcc_branches[gcc_version])
 
     @staticmethod
     def selected_toolchain(sys_type: str, option, march="", gcc_version="", mcu="", frameworks=()) -> str:
@@ -241,7 +252,7 @@ class Ch32vPlatform(PlatformBase):
         if sys_type in Ch32vPlatform.riscv_toolchain:
             self.packages["toolchain-riscv"]["version"] = (
                 Ch32vPlatform.riscv_toolchain[sys_type]
-                + Ch32vPlatform.gcc_branches[Ch32vPlatform.default_gcc_version.get(sys_type, "8")])
+                + Ch32vPlatform.gcc_ref(sys_type, Ch32vPlatform.default_gcc_version.get(sys_type, "8")))
         elif sys_type in Ch32vPlatform.xpack_toolchain:
             # no WCH toolchain for this host: projects default to xPack here
             self.packages["toolchain-riscv-xpack"]["version"] = Ch32vPlatform.xpack_toolchain[sys_type]
@@ -294,7 +305,7 @@ class Ch32vPlatform(PlatformBase):
                     "Error: board_build.gcc_version = %s is not one of %s\n"
                     % (gcc_version, ", ".join(Ch32vPlatform.gcc_branches)))
                 sys.exit(1)
-            gcc_branch = Ch32vPlatform.gcc_branches[gcc_version]
+            gcc_branch = Ch32vPlatform.gcc_ref(sys_type, gcc_version)
             self.packages["toolchain-riscv"]["version"] = Ch32vPlatform.riscv_toolchain[sys_type] + gcc_branch
         if not variables.get("board"):
             return super().configure_default_packages(variables, targets)
