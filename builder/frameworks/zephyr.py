@@ -129,6 +129,11 @@ def board_overlay():
         board.get("build.zephyr.flash_address", "0x08000000"),
         int(board.get("upload.maximum_size")))
 
+    # The RAM of the chip's flash/RAM split, which the upload sets
+    if board.get("upload.memory_split", []):
+        text += "\n&sram0 {\n\treg = <0x20000000 %d>;\n};\n" % int(
+            board.get("upload.maximum_ram_size"))
+
     # Our boards say in build.clock_source which clock they use; most use the
     # internal oscillator and have no crystal, and Zephyr would wait for it.
     source = board.get("build.clock_source", "hse+pll")

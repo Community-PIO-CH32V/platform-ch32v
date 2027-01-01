@@ -268,6 +268,15 @@ env.Append(
     ]
 )
 
+# The flash/RAM split that ch32fun.ld links for, 0 to 3 as the WCH-Link's
+# modes. Without it, the CH32V30x is linked for 128 KB of RAM, while the
+# upload sets the chip to the board's split.
+memory_split = platform.memory_split_mode(
+    platform.memory_splits(board), board.get("upload.maximum_size", 0),
+    board.get("upload.maximum_ram_size", 0), board.get("upload.code_flash_size", None))
+if memory_split is not None:
+    env.Append(CPPDEFINES=[("TARGET_MCU_MEMORY_SPLIT", memory_split)])
+
 # if no custom LD script is given, generate one from the template
 if not board.get("build.ldscript", ""):
     # Let the LD script be generated right before the .elf is built
@@ -282,6 +291,7 @@ if not board.get("build.ldscript", ""):
             "-DTARGET_MCU=%s" % target_mcu,
             "-DMCU_PACKAGE=%d" % mcu_package,
             "-DTARGET_MCU_LD=%d" % target_mcu_ld,
+            "-DTARGET_MCU_MEMORY_SPLIT=%d" % (memory_split or 0),
             '"%s"' % join(FRAMEWORK_DIR, MAIN_FUN_DIR, CH32FUN_LDSCRIPT),
             ">",
             '"%s"' % join("$BUILD_DIR", "ldscript.ld")

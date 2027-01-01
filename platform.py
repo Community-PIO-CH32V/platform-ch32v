@@ -604,19 +604,65 @@ class Ch32vPlatform(PlatformBase):
         return board
 
     @staticmethod
+    def memory_splits(board_config):
+        """The chip's flash/RAM splits, [flash, RAM] in bytes, by WCH-Link
+        split mode: the board's upload.memory_split, with None for modes that
+        the chip does not have. The mode is USER[7:6]. The CH32V4x7 only has
+        bit 6 (RAM_CODE_MOD); bit 7 is reserved and must stay 1, so its modes
+        are 2 and 3."""
+        splits = board_config.get("upload.memory_split", [])
+        series = str(board_config.get("build.series", "")).lower()
+        first_mode = 2 if series == "ch32v4x7" else 0
+        return [None] * first_mode + list(splits) if splits else []
+
+    @staticmethod
     def memory_split_mode(splits, flash_size, ram_size, code_flash_size=None):
-        """The WCH-Link split mode (index into the board's upload.memory_split)
-        for these flash and RAM sizes, or None if the chip has no such split.
+        """The WCH-Link split mode (index into memory_splits()) for these
+        flash and RAM sizes, or None if the chip has no such split.
         The RAM size picks the split. The flash of a split is only its
         zero-wait part: the code flash (the board's upload.code_flash_size)
         goes on behind it, slower, and the firmware may use all of it."""
-        for mode, (flash, ram) in enumerate(splits or []):
+        for mode, split in enumerate(splits or []):
+            if not split:
+                continue
+            flash, ram = split
             if int(ram) != int(ram_size):
                 continue
             if int(flash_size) == int(flash) or (
                     code_flash_size and int(flash_size) <= int(code_flash_size)):
                 return mode
         return None
+
+    @staticmethod
+    def requested_memory_split(value, splits, flash_size=None, ram_size=None,
+                               code_flash_size=None, offset=0):
+        """board_build.memory_split ("256+64", flash + RAM in KB) as
+        (maximum_size, maximum_ram_size) in bytes. flash_size and ram_size are
+        the project's own board_upload.maximum_size / maximum_ram_size, if
+        set: the flash size wins, up to the whole code flash; the RAM size
+        must be the split's. offset is where the firmware starts in flash
+        (behind a bootloader). Raises ValueError."""
+        name = "board_build.memory_split = %s" % value
+        if not splits:
+            raise ValueError("%s: the chip has no configurable flash/RAM split" % name)
+        # each split once (the CH32V20x's modes 2 and 3 are the same)
+        choices = ", ".join(dict.fromkeys(
+            "%d+%d" % (s[0] // 1024, s[1] // 1024) for s in splits if s))
+        m = re.match(r"(\d+)\s*\+\s*(\d+)$", str(value).strip())
+        split = [int(m.group(1)) * 1024, int(m.group(2)) * 1024] if m else None
+        if not split or split not in [list(s) for s in splits if s]:
+            raise ValueError("%s: use one of the chip's splits: %s (flash + RAM in KB)" % (name, choices))
+        flash, ram = split
+        if ram_size is not None and int(ram_size) != ram:
+            raise ValueError("%s has %d bytes of RAM, but board_upload.maximum_ram_size = %s; "
+                             "remove one of them" % (name, ram, ram_size))
+        if flash_size is None:
+            return flash - offset, ram
+        limit = max(flash, int(code_flash_size or 0)) - offset
+        if int(flash_size) > limit:
+            raise ValueError("board_upload.maximum_size = %s is more than the %d bytes of the "
+                             "chip's code flash" % (flash_size, limit))
+        return int(flash_size), ram
 
     @staticmethod
     def _run_tool(cmd):
@@ -634,16 +680,25 @@ class Ch32vPlatform(PlatformBase):
         """How to read the chip's split mode, set it and reset the chip with
         wlink (WCH-Link), wchisp (bootloader) or minichlink: a tuple of
         read() -> mode, write(mode) and reset() or None. The mode is the
-        WCH-Link's (index into upload.memory_split); -1 is a split that is
+        WCH-Link's (index into memory_splits()); -1 is a split that is
         none of these modes (the 128 KB + 192 KB of newer CH32V30x lots).
         wchisp does not reset: the bootloader is left by the reset at the end
         of the upload, which also makes the new split take effect."""
         run = Ch32vPlatform._run_tool
         if tool == "wlink":
             cmd = [os.path.join(package_dir, "wlink")] + list(flags) + ["-q"]
+
+            def reset_and_halt():
+                # The reset loads the new split. The firmware still in flash
+                # may have its stack in RAM that is flash now, and crashes in
+                # a way that OpenOCD often cannot connect to the chip; so halt
+                # it ("reset halt" halts, but does not reset).
+                run(cmd + ["reset"])
+                run(cmd + ["reset", "halt"])
+
             return (lambda: int(run(cmd + ["rom-ram-split"]).splitlines()[-1]),
                     lambda mode: run(cmd + ["rom-ram-split", str(mode)]),
-                    lambda: run(cmd + ["reset"]))
+                    reset_and_halt)
         if tool == "wchisp":
             cmd = [os.path.join(package_dir, "wchisp")] + list(flags) + ["config", "rom-ram-split"]
             return (lambda: int(run(cmd).splitlines()[-1]),
@@ -693,7 +748,7 @@ class Ch32vPlatform(PlatformBase):
     # CH32V407 V1.3, CH32H417 V1.5, CH32X035 V2.0, CH32X315 V1.2, CH32L103 V1.6, CH641 V1.4, CH643 V2.0) and the
     # names of WCH's SDK (OB_IWDG_SW, OB_RST_NoEN, ...): name -> (mask in the
     # USER byte, {value: bits}). The code flash/SRAM split
-    # of the CH32V20x/V30x is not one of them: uploads set it from
+    # of the CH32V20x/V30x/V4x7 is not one of them: uploads set it from
     # board_upload.maximum_size / maximum_ram_size.
     OPTION_BYTE_FIELDS = {
         "iwdg": (0x01, {"software": 0x01, "hardware": 0x00}),
@@ -1007,7 +1062,7 @@ class Ch32vPlatform(PlatformBase):
             reset()
 
         def describe(m):
-            if 0 <= m < len(splits):
+            if 0 <= m < len(splits) and splits[m]:
                 return "%d KB flash + %d KB RAM" % (splits[m][0] // 1024, splits[m][1] // 1024)
             return "128 KB flash + 192 KB RAM" if m == -1 else "mode %d" % m
         return "Changed the chip's flash/RAM split from %s to %s" % (describe(current), describe(mode))
@@ -1019,17 +1074,27 @@ class Ch32vPlatform(PlatformBase):
         OpenOCD, before it starts; a failure only warns."""
         options = debug_config.env_options
         board_cfg = debug_config.board_config or {}
-        splits = board_cfg.get("upload.memory_split", [])
+        splits = Ch32vPlatform.memory_splits(board_cfg)
         if (not splits
                 or str(options.get("board_upload.set_memory_split", "yes")).lower() in (
                     "no", "false", "0", "off")
                 or "openocd" not in (debug_config.server or {}).get("executable", "")
                 or options.get("debug_load_mode") == "manual"):
             return
+        flash_size = options.get("board_upload.maximum_size")
+        ram_size = options.get("board_upload.maximum_ram_size")
+        requested = options.get("board_build.memory_split") or board_cfg.get("build.memory_split", "")
+        if requested:
+            try:
+                flash_size, ram_size = Ch32vPlatform.requested_memory_split(
+                    requested, splits, flash_size, ram_size, board_cfg.get("upload.code_flash_size"))
+            except ValueError as exc:
+                sys.stderr.write("Warning: %s; not changing the chip's split\n" % exc)
+                return
         mode = Ch32vPlatform.memory_split_mode(
             splits,
-            options.get("board_upload.maximum_size") or board_cfg.get("upload.maximum_size"),
-            options.get("board_upload.maximum_ram_size") or board_cfg.get("upload.maximum_ram_size"),
+            flash_size or board_cfg.get("upload.maximum_size"),
+            ram_size or board_cfg.get("upload.maximum_ram_size"),
             board_cfg.get("upload.code_flash_size"))
         if mode is None:
             sys.stderr.write("Warning: board_upload.maximum_size / maximum_ram_size are not one of "

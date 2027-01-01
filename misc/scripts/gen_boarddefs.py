@@ -33,8 +33,12 @@ CH32V317 = WCHChipSeries("QingKe V4F", "rv32imacxw", "ilp32", "CH32V317xx.svd", 
 # CH32V407 / CH32V467 (QingKe V3V core, shared "ch32v4x7" SDK series, no ch32fun; Arduino only for the
 # CH32V407VET6, the one variant of the openwch core, see known_openwchcore_variants)
 CH32V4X7_FRAMEWORKS = ["freertos", "harmony-liteos", "rt-thread", "tencent-os"]
-CH32V407 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
-CH32V467 = WCHChipSeries("QingKe V3V", "rv32imacxw", "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
+# RV32IMACB_Zve64x_Zvbb and "xw" (QingKe V3 manual): vector integers of up to 64
+# bits, 64-bit vector registers, no floating point (neither vector nor scalar).
+# builder/main.py takes out what the toolchain or the framework cannot use.
+V3V_ARCH = "rv32imac_zba_zbb_zbc_zbs_zve64x_zvl64b_zvbb_xw"
+CH32V407 = WCHChipSeries("QingKe V3V", V3V_ARCH, "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
+CH32V467 = WCHChipSeries("QingKe V3V", V3V_ARCH, "ilp32", "CH32V4X7.svd", "ch32v4x7", CH32V4X7_FRAMEWORKS[:])
 CH32X035 = WCHChipSeries("QingKe V4B", "rv32imacxw", "ilp32", "CH32X035xx.svd", "ch32x035", ALL_ADDITIONAL_FRAMEWORKS[:])
 # CH32X315 / CH32X305 (QingKe V3F core, shared "ch32x3x5" SDK series, no ch32fun / arduino support)
 # The core has the bit manipulation (B) extension; the WCH EVT projects enable it,
@@ -307,11 +311,11 @@ chip_db: List[ChipInfo] = [
     ChipInfo("CH32V317TCU6", 256, 64, 144, "QFN36C4", CH32V317),
     ChipInfo("CH32V317WCU6", 256, 64, 144, "QFN68", CH32V317),
     ChipInfo("CH32V317VCT6", 256, 64, 144, "LQFP100", CH32V317),
-    # CH32V407 (512K zero-wait flash, 200K zero-wait SRAM, max 200 MHz)
+    # CH32V407 (512K zero-wait flash, 200K zero-wait SRAM, max 200 MHz; KEU6: 480K flash)
     ChipInfo("CH32V407RET6", 512, 200, 200, "LQFP64", CH32V407),
     ChipInfo("CH32V407VET6", 512, 200, 200, "LQFP100", CH32V407),
     ChipInfo("CH32V407WEU6", 512, 200, 200, "QFN68", CH32V407),
-    ChipInfo("CH32V407KEU6", 512, 200, 200, "QFN32", CH32V407),
+    ChipInfo("CH32V407KEU6", 480, 200, 200, "QFN32", CH32V407),
     # CH32V467 (CH32V407 + 4M/8M extended PSRAM)
     ChipInfo("CH32V467RET6", 512, 200, 200, "LQFP64", CH32V467),
     ChipInfo("CH32V467VET6", 512, 200, 200, "LQFP100", CH32V467),
@@ -731,12 +735,12 @@ def add_deqingsun_arduino_info(base_json: dict[str, Any], patch_info: dict[str, 
 
 # Chips whose code flash and SRAM share one memory block, split by the option
 # bytes (USER[7:5], RM "User option bytes" / FLASH_OBR SRAM_CODE_MODE). Listed
-# by the WCH-Link's split mode 0 to 3 (wlink rom-ram-split), as
+# in the order of the WCH-Link's split modes (wlink rom-ram-split), as
 # [flash, RAM] in KB. The upload and debug session set the mode that matches
 # board_upload.maximum_size / maximum_ram_size. The 110b mode of newer
 # CH32V30x lots (128 KB + 192 KB) cannot be set through the WCH-Link and is
-# not listed. CH32V305 and CH32V303CB/RB have no split; the CH32V4x7's
-# (one bit) is not supported yet.
+# not listed. CH32V305 and CH32V303CB/RB have no split.
+# The first one is mode 0, on the CH32V4x7 mode 2 (platform.py, memory_splits).
 #
 # The flash of a split is only its zero-wait part, which the chip copies from
 # the code flash into fast memory at reset. The code flash goes on behind it,
@@ -761,6 +765,20 @@ MEMORY_SPLITS = {
         "code_flash": 480,
         "flash": 448,
         "splits": [[128, 64], [144, 48], [160, 32], [160, 32]],
+    },
+    # CH32V407/V467: 512 KB, not all of it. Vector instructions (and 64-bit
+    # DMA) can only access the flash behind the zero-wait part on newer lots
+    # (RM 1.2.1), and the compiler may use them for any constant data.
+    ("ch32v407r", "ch32v407v", "ch32v407w", "ch32v467"): {
+        "code_flash": 992,
+        "flash": 512,
+        "splits": [[512, 200], [576, 136]],
+    },
+    # CH32V407KEU6: 480 KB, all zero-wait; its datasheet recommends to keep
+    # RAM_CODE_MOD at 0
+    ("ch32v407k",): {
+        "code_flash": 480,
+        "splits": [[480, 200]],
     },
 }
 

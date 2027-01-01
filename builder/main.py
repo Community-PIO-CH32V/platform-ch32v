@@ -64,6 +64,26 @@ if floating_point != "soft":
     if floating_point == "hard":
         board_config.update("build.mabi", fpu["mabi"])
 
+# board_build.memory_split = 256+64: the chip's flash/RAM split, flash + RAM in
+# KB. Sets upload.maximum_size and maximum_ram_size, which the linker scripts,
+# the size check and the upload (_check_memory_split) use, before any framework
+# reads them. The project's own board_upload.maximum_size wins, to also use the
+# slower code flash behind the split.
+memory_split = board_config.get("build.memory_split", "")
+if memory_split:
+    try:
+        split_flash, split_ram = platform.requested_memory_split(
+            memory_split, platform.memory_splits(board_config),
+            env.GetProjectOption("board_upload.maximum_size", None),
+            env.GetProjectOption("board_upload.maximum_ram_size", None),
+            board_config.get("upload.code_flash_size", None),
+            int(str(board_config.get("upload.offset_address", "0")), 0) & 0x00FFFFFF)
+    except ValueError as exc:
+        sys.stderr.write("Error: %s.\n" % exc)
+        env.Exit(1)
+    board_config.update("upload.maximum_size", split_flash)
+    board_config.update("upload.maximum_ram_size", split_ram)
+
 # The toolchain's executables are named after its GCC version. The package
 # version encodes it in the second field: 1.80300.x is GCC 8.3, 1.120200.x
 # GCC 12.2, 1.150200.x GCC 15.2.
@@ -125,6 +145,46 @@ if toolchain == "wch" and gcc_major < 12:
                 "use board_build.gcc_version = 12 or 15.\n" % (", ".join(unknown), march))
             env.Exit(1)
         board_config.update("build.march", base + ("xw" if xw else ""))
+
+# The boards list everything the chip can do in build.march. Take out the
+# vector extensions ("zv...", the CH32V4x7's QingKe V3V core) where they do not
+# work, unless platformio.ini sets board_build.march itself:
+# - WCH's GCC 12 generates no vector code, its assembler does not know "zvbb",
+#   and it has no libraries for these: it would link those of its default
+#   -march, for a chip with an FPU. (GCC 8: all "z..." are removed above.)
+# - With an RTOS, vector code in both tasks and interrupt handlers gives wrong
+#   results: FreeRTOS's task switch saves the vector registers, but together
+#   with the hardware stacking (below) it loses some (measured on a CH32V467).
+#   RT-Thread, LiteOS and TencentOS have such code too, but it is switched off
+#   in their packages.
+# - Without a framework, the startup code is the project's, and it has to turn
+#   the vector unit on (mstatus.VS). WCH's startup code does.
+frameworks = env.get("PIOFRAMEWORK", [])
+if (not env.GetProjectOption("board_build.march", "")
+        and (gcc_major < 15 or not frameworks or set(frameworks) - {"arduino", "noneos-sdk"})):
+    board_config.update("build.march", "_".join(
+        e for e in str(board_config.get("build.march", "")).split("_") if not e.startswith("zv")))
+
+has_vector = "_zve" in str(board_config.get("build.march", ""))
+if has_vector:
+    # The core freezes on some vector code. The assembler works around it in
+    # all code of the build. See the file.
+    fence_flag = "-Wa," + os.path.join(
+        platform.get_dir(), "builder", "compat", "v3v_fence.s").replace("\\", "/")
+    env.Append(ASFLAGS=[fence_flag], CCFLAGS=[fence_flag], LINKFLAGS=[fence_flag])
+    if gcc_major >= 15:
+        # Use groups of up to 4 vector registers. GCC's default is one, which
+        # is only 64 bits on this core and gains little over scalar code.
+        env.Append(CCFLAGS=["-mrvv-max-lmul=m4"])
+    if frameworks:
+        # An interrupt handler does not save the vector registers. The core
+        # can do it in hardware, but that is off after a reset, so any vector
+        # code in a handler would corrupt the interrupted code. See the file.
+        env.Append(LINKFLAGS=["-Wl,--wrap=SystemInit"])
+        env.BuildSources(
+            os.path.join("$BUILD_DIR", "VectorStacking"),
+            os.path.join(platform.get_dir(), "builder", "compat"),
+            src_filter="+<vector_stacking.c>")
 
 if toolchain == "xpack":
     # Upstream GCC has no WCH "xw" extension and needs the CSR and fence.i
@@ -259,6 +319,14 @@ if "nobuild" in COMMAND_LINE_TARGETS:
     target_bin = os.path.join("$BUILD_DIR", "${PROGNAME}.bin")
 else:
     target_elf = env.BuildProgram()
+    if has_vector:
+        # The toolchain's libraries are compiled already, without the
+        # workaround above: clock() in the vector version of libc.a freezes
+        # the core. Link the versions without vector code, the ABI is the same.
+        env.Replace(LINKFLAGS=[
+            "_".join(e for e in flag.split("_") if not e.startswith("zv"))
+            if isinstance(flag, str) and flag.startswith("-march=") else flag
+            for flag in env.get("LINKFLAGS", [])])
     # Build disassembly listing (additionally intermixed with code)
     for opt, name in [("", ""), ("-S", ".debug")]:
         env.AddPostAction(
@@ -597,10 +665,11 @@ env.AddPlatformTarget("upload", upload_target, upload_actions, "Upload")
 
 #
 # Flash/RAM split: on chips whose code flash and SRAM share one memory block
-# (CH32V303RC/VC, V307, V317, V203RB, V208), the option bytes decide how much
+# (CH32V303RC/VC, V307, V317, V203RB, V208, V407, V467), the option bytes decide how much
 # of it is flash and how much RAM. A firmware linked for another split does
 # not start (e.g. its stack is in RAM the chip does not have), so the upload
-# sets the split that matches board_upload.maximum_ram_size. The flash of a
+# sets the split that matches board_upload.maximum_ram_size (or
+# board_build.memory_split, which sets it, see above). The flash of a
 # split is its zero-wait part; the code flash goes on behind it (slower), so
 # board_upload.maximum_size may be anything up to upload.code_flash_size.
 # board_upload.set_memory_split = no leaves the chip's split alone.
@@ -646,7 +715,7 @@ def _flash_image_start(elf_path):
 
 
 def _check_memory_split(target, source, env):
-    splits = board_config.get("upload.memory_split", [])
+    splits = platform.memory_splits(board_config)
     if not splits or str(board_config.get("upload.set_memory_split", "yes")).lower() in (
             "no", "false", "0", "off"):
         return
@@ -655,7 +724,7 @@ def _check_memory_split(target, source, env):
     code_flash_size = board_config.get("upload.code_flash_size", None)
     mode = platform.memory_split_mode(splits, flash_size, ram_size, code_flash_size)
     # each split once (the CH32V20x's modes 2 and 3 are the same), in mode order
-    choices = ", ".join(dict.fromkeys("%d + %d" % (f, r) for f, r in splits))
+    choices = ", ".join(dict.fromkeys("%d + %d" % tuple(s) for s in splits if s))
     if mode is None:
         message = ("board_upload.maximum_size = %d and maximum_ram_size = %d are not one of "
                    "the chip's flash/RAM splits (zero-wait flash + RAM in bytes: %s%s)" % (
